@@ -192,7 +192,8 @@ unused_common:
   sc x15, 0(x14)
 
   # Calculate number of elements on datastack
-  laf x11, __datastack # load start
+  call stackbase
+  popda x11 # load start
   sub x11, x11, x9 # subtract current stack pointer
   blt x11, zero, 2f # Stack underflow ? Do not print a zillion of locations.
   srli x11, x11, CELLSHIFT
@@ -208,7 +209,9 @@ unused_common:
 
   beq x11, zero, 2f # Don't print elements for an empty stack
 
-  laf x12, __datastack - CELL # Start here !
+  call stackbase
+  popda x12
+  addi x12, x12, -CELL # Start here !
 
 1: # Fetch stack element directly
    pushdatos
@@ -230,75 +233,4 @@ unused_common:
 
    pop_x1_x10_x13
    ret
-
-
-  .ifdef debug # Only necessary for deep core debugging...
-
-# -----------------------------------------------------------------------------
-  Definition Flag_visible, "hex.s"  # Print out data stack, do not use number subsystem
-dots:
-# -----------------------------------------------------------------------------
-
-  push_x1_x10_x11
-  write "Stack: [ "
-
-  # Calculate number of elements on datastack
-  laf x11, __datastack # Load start
-  sub x11, x11, x9 # and subtract stack pointer.
-  blt x11, zero, 2f # Stack underflow ? Do not print a zillion of locations.
-  srli x11, x11, CELLSHIFT
-
-  pushda x11
-  call hexdot
-  write "] "
-
-  beq x11, zero, 2f # Don't print elements for an empty stack
-
-  laf x10, __datastack - CELL # Start here !
-
-1: # Fetch stack element directly
-   pushdatos
-   lc x8, 0(x10)
-   call hexdot
-
-   addi x10, x10, -CELL
-   addi x11, x11, -1
-   bne x11, zero, 1b
-
-2: # Print TOS
-   write " TOS: "
-   dup
-   call hexdot
-   writeln " *>"
-
-   pop_x1_x10_x11
-   ret
-
-# -----------------------------------------------------------------------------
-  Definition Flag_visible, "dump"
-dump: # ( addr len -- )
-# -----------------------------------------------------------------------------
-  push_x1_x10
-  writeln ""
-
-  popda x10        # Length
-  add x10, x10, x8 # Stop address
-
-1:dup
-  call hexdot
-  write ": "
-
-  pushdatos
-  lwu x8, 0(x8)
-  call hexdot
-  writeln ""
-  addi x8, x8, 4
-
-  bgeu x10, x8, 1b
-
-  drop
-  pop_x1_x10
-  ret
-
-  .endif
 

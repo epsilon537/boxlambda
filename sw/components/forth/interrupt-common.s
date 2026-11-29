@@ -49,3 +49,10 @@ eintq:
   wfi
   ret
 
+# -----------------------------------------------------------------------------
+  Definition Flag_inline|Flag_noframe, "irqmode?"
+# -----------------------------------------------------------------------------
+irqmode:
+  pushdatos
+  csrr x8, 0x7C2 # Read IRQ mode CSR
+  ret

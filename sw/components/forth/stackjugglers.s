@@ -133,14 +133,30 @@ pick:
   ret
 
 # -----------------------------------------------------------------------------
+  Definition Flag_visible, "stackbase" # ( -- addr )
+# -----------------------------------------------------------------------------
+stackbase:
+  push x1
+  call irqmode
+  bne x8, zero, 1f
+  laf x8, __datastack
+  j 2f
+1:
+  laf x8, __irq_datastack
+2:
+  pop x1
+  ret
+
+# -----------------------------------------------------------------------------
   Definition Flag_visible, "depth"
                                   # ( -- Number of elements that have been on datastack before )
 # -----------------------------------------------------------------------------
   # Calculate the stack level
-  laf x15, __datastack # Calculate stack fill gauge
-  sub x15, x15, x9
-  pushdatos
-  srai x8, x15, CELLSHIFT # Divide through bytes/cell.
+  push x1
+  call stackbase
+  sub x8, x8, x9
+  srai x8, x8, CELLSHIFT # Divide through bytes/cell.
+  pop x1
   ret
 
 # -----------------------------------------------------------------------------
