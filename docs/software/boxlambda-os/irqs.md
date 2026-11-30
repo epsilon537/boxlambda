@@ -54,11 +54,15 @@ See [Base Platform Interrupt Handling](../base-platform/bootstrap/irqs.md).
 
 - Get Machine Interrupt Pending.
 
-`mie ( mie -- )`
+`mie! ( mie -- )`
 
 - Set Machine Interrupt Enable.
 
-`mip ( mip -- )`
+`mip ( -- mip )`
+
+- Get Machine Interrupt Pending.
+
+`mip! ( mip -- )`
 
 - Set Machine Interrupt Pending.
 

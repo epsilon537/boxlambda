@@ -1,6 +1,5 @@
 include /test/core-compat.fs
 include /test/fph-ext.fs
-include /forth/irq.fs
 
 \ Empty the interactive string pool. Normally the quit loop takes care of
 \ that, but it's a long while yet before quit gets a chance to run.
@@ -274,6 +273,13 @@ T{ teststack stack-base -> teststack stack-top }T
 \ ------------------------------------------------------------------------
 TESTING KEYBOARD
 
+.s cr
+\ Start with clean slate
+T{ -> }T
+
+\ Increase repeat start because stack checking enabled makes us slow.
+200 keyb-repeat-start-ticks !
+
 \ Use software test mode for automated testing.
 true keyb-sw-test-mode
 keyb-sw-test-mode? ?assert
@@ -347,9 +353,9 @@ dup .upndown c@ 0<> ?assert
 dup .flags c@ 0= ?assert
 drop
 
-\ Lean on key A for 1s, should start repeating.
+\ Lean on key A for 2s, should start repeating.
 SCANCODE-A USB_HID_0_KEYS_ADDR !
-1000 sleep
+2000 sleep
 0 USB_HID_0_KEYS_ADDR !
 
 ." Keyboard events pending : "
@@ -373,6 +379,7 @@ drop
     dup .scancode c@ SCANCODE-A = ?assert
     dup .upndown c@ 0= ?assert
     dup .flags c@ KEY-FLAG-REPEAT and ?assert
+    drop
   loop
 ;] execute
 
@@ -411,10 +418,10 @@ keyb-#events-pending 10 > ?assert
 [: 
   keyb-#events-pending 1- 0 do
     keyb-get-raw-event ( event )
-    dup keyb-event. cr
-    dup .scancode c@ SCANCODE-B = ?assert
-    dup .flags c@ 0= ?assert
-    drop
+    dup keyb-event. cr ( event )
+    dup .scancode c@ SCANCODE-B = ?assert ( event )
+    dup .flags c@ 0= ?assert ( event )
+    drop ( )
   loop
 ;] execute
 
@@ -450,9 +457,9 @@ SCANCODE-G = ?assert
 \ Try to add one too many
 [: SCANCODE-H keyb-no-repeat-key+ ;] try ' x-no-repeat-key-overflow = ?assert
 
-\ Lean on those keys for 1s.
+\ Lean on those keys for 2s.
 SCANCODE-D #24 lshift SCANCODE-F #16 lshift SCANCODE-E 8 lshift SCANCODE-G or or or USB_HID_0_KEYS_ADDR !
-1000 sleep
+2000 sleep
 0 USB_HID_0_KEYS_ADDR !
 
 \ Should trigger exactly 4 keypresses and 4 key releases, no repeats.
@@ -938,6 +945,10 @@ drop
 \ Turn off software test mode
 false keyb-sw-test-mode
 keyb-sw-test-mode? 0= ?assert
+
+.s cr
+\ End with clean slate
+T{ -> }T
 
 quit
 

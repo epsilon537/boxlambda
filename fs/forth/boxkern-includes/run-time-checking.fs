@@ -136,60 +136,81 @@ hook-on-quit @ variable (stack-check-prev-on-quit-hook)
 \ Install the on-quit hook.
 ' (stack-check-on-quit-hook) hook-on-quit !
 
+\ Encode out and in into a 32-bit value to be pushed on the (stack-check-stack)
+( out in -- stackv )
+: (stackv-encode)
+  #24 lshift ( out inshifted )
+  swap #16 lshift ( inshifted outshifted )
+  or ( inoutshifted )
+  depth 1-
+  8 lshift ( inoutshifted depth-in-shifted )
+  or ( inoutdepthshifted )
+  1 or ( inoutdepthshifted|1 )
+;
+
+\ Decode the 32-bit value popped off the (stack-check-stack)
+( stackv -- params-out depth-in params-in )
+: (stackv-decode)
+  dup #16 rshift $ff and ( stackv params-out )
+  over 8 rshift $ff and ( stackv params-out depth-in )
+  rot #24 rshift $ff and ( params-out depth-in params-in )
+;
+
+( stackv -- expected )
+: (stackv>expected)
+  (stackv-decode) - + ( expected )
+;
+
+\ Print out decoded stackv paremeters
+( stackv -- )
+: (stackv.)
+  (stackv-decode) ( params-out depth-in params-in )
+  ." Params-in: " . cr
+  ." Depth-in: " . cr
+  ." Params-out: " . cr
+;
+
 \ (stack-check-out) runs at the exit of every Word, regardless of whether stack checking
 \ is enabled for that Word or not.
 \ When stack checking is enabled, check if the stack depth matches expectations.
 ( -- )
 : (stack-check-out)
-  stack-checking-enable @ if
-    (stack-check-stack) stack-pop ( stackv )
-    ?dup if \ If non-zero, decode the stackv value.
-      dup #16 rshift $ff and ( stackv params-out )
-      over 8 rshift $ff and ( stackv params-out depth-in )
-      rot #24 rshift $ff and ( params-out depth-in params-in )
-      - + ( expected )
-      depth 1- ( expected actual )
-      2dup <> if ( expected actual )
-        r@ dup ." Stack signature mismatch at $" hex. cr ( expected actual ra )
-        traceinside. cr ( expected actual )
-        ." Actual depth: " . cr
-        ." Expected depth: " . cr
-        .s cr
-        quit
-      else
-        2drop
-      then
-    then
-  then
+  stack-checking-enable @ not if exit then
+  critical{ (stack-check-stack) stack-pop }critical ( stackv )
+  ?dup if \ If non-zero, decode the stackv value.
+    >r ( R: stackv )
+    r@ (stackv>expected) ( expected R: stackv )
+    depth 1- ( expected actual R: stackv )
+    2dup = if 2drop rdrop exit then ( expected actual R: stackv )
+    1 rpick dup ." Stack signature mismatch at $" hex. cr ( expected actual ra R: stackv )
+    traceinside. cr ( expected actual R: stackv )
+    ." Actual depth: " . cr ( expected R: stackv )
+    ." Expected depth: " . cr ( R: stackv )
+    r> (stackv.)
+    .s cr
+    quit
+  then ( )
 ;
 
 \ Upon entering a stack-checked Word, do some preliminary checks on stack depth,
 \ then prepare and push a stackv value to be checked against upon check-out (see above).
 ( out in -- )
 : (stack-check-in)
-  stack-checking-enable @ if
-    dup 3 + depth > if ( out in )
-        r@ dup ." Stack underflow at $" hex. cr ( out in ra )
-        traceinside. cr ( out in  )
-        ." Actual depth: " depth 2- . cr ( out in )
-        ." Required depth: " dup . ( out in )
-        2drop
-        .s cr
-        quit
-    then
-    \ A 0 value has already been pushed on the stack-check-stack by the (stack-check-in-prologue).
-    \ Replace this 0 entry with an actual stackv entry containing #in #out and depth-in.
-    (stack-check-stack) stack-pop drop ( out in )
-    #24 lshift ( out inshifted )
-    swap #16 lshift ( inshifted outshifted )
-    or ( inoutshifted )
-    depth 1- 8 lshift ( inoutshifted depth-in-shifted )
-    or ( inoutdepthshifted )
-    1 or ( inoutdepthshifted|1 )
-    (stack-check-stack) stack-push ( )
-  else
-    2drop
-  then
+  stack-checking-enable @ not if 2drop exit then
+  dup 3 + depth > if ( out in )
+      r@ dup ." Stack underflow at $" hex. cr ( out in ra )
+      traceinside. cr ( out in  )
+      ." Actual depth: " depth 2- . cr ( out in )
+      ." Required depth: " dup . ( out in )
+      2drop
+      .s cr
+      quit
+  then ( out in )
+  \ A 0 value has already been pushed on the stack-check-stack by the (stack-check-in-prologue).
+  \ Replace this 0 entry with an actual stackv entry containing #in #out and depth-in.
+  critical{ (stack-check-stack) stack-pop drop }critical ( out in )
+  (stackv-encode) ( stackv )
+  critical{ (stack-check-stack) stack-push }critical ( )
 ;
 
 \ Invoke as follows (example):
@@ -215,7 +236,9 @@ hook-on-quit @ variable (stack-check-prev-on-quit-hook)
 : (stack-check-in-prologue)
   stack-checking-enable @ if
     \ Push a 0 entry onto the stack. It might get replaced by an actual entry by stack-check-in.
-    0 (stack-check-stack) stack-push 
+    critical{
+      0 (stack-check-stack) stack-push 
+    }critical
   then
 ;
 

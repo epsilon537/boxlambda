@@ -1,7 +1,10 @@
 \ BoxLambda Forth
 \ init.fs executes after fastboot has completed or, in case of slowboot,
 \ after evaulating slowboot-includes.fs.
-include /forth/irq.fs
+[ifdef] FORTH_CORE_TEST
+true stack-checking-enable !
+[then]
+
 include /forth/os-timer.fs
 0 mie!
 eint
@@ -113,6 +116,7 @@ include vera-tile-pos-err.fs
 vram.
 include vera-tileset-params-err.fs
 vram.
+true stack-checking-enable !
 cd /
 [then]
 

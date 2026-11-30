@@ -13,3 +13,21 @@
 07 irq-id-fast-0 + constant irq-id-i2c
 05 irq-id-fast-0 + constant irq-id-uart
 
+\ A wrapper around eint/dint taking an input flag
+( f -- )
+: eint! if eint else dint then ;
+
+\ Enter a critical section that must execute with interrupts disabled.
+( -- )
+: critical{
+  postpone eint?
+  postpone >r
+  postpone dint
+  [immediate] ;
+
+\ Exit critical section. Restore interrupts.
+( -- )
+: }critical
+  postpone r>
+  postpone eint!
+  [immediate] ;

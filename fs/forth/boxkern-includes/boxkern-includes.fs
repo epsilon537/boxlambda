@@ -39,6 +39,7 @@ boxkern_include forth/boxkern-includes/dump.fs
 boxkern_include forth/boxkern-includes/pre-dict.fs
 boxkern_include forth/boxkern-includes/wordlist.fs
 boxkern_include forth/boxkern-includes/dict.fs
+boxkern_include forth/boxkern-includes/irq.fs
 boxkern_include forth/boxkern-includes/run-time-checking.fs
 boxkern_include forth/boxkern-includes/prompt.fs
 boxkern_include forth/boxkern-includes/module.fs

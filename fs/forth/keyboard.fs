@@ -61,19 +61,20 @@ begin-module keyboard
   \ Print the keyboard event details.
   (  event|raw-event -- )
   : keyb-event.
+    [ 1 0 stack-checker ]
     >r ( R: event|raw-event )
-    r@ .modifiers c@ r@ .scancode c@
-    s" Key event: scancode: $%x modifiers: $%x " printf
-    r@ .upndown c@ if ." up " else ." down " then
+    r@ .modifiers c@ r@ .scancode c@ ( scancode modifiers R: event|raw-event )
+    s" Key event: scancode: $%x modifiers: $%x " printf ( R: event|raw-event )
+    r@ .upndown c@ if ." up " else ." down " then ( R: event|raw-event )
     r@ .flags c@ ( flags R: event|raw-event )
     dup KEY-FLAG-REPEAT and if ." repeat" then ( flags R: event|raw-event )
     dup KEY-FLAG-NUM-LOCK and if ." num-lock" then ( flags R: event|raw-event )
     dup KEY-FLAG-CAPS-LOCK and if ." caps-lock" then ( flags R: event|raw-event )
     dup KEY-FLAG-MAPPED-EVENT and if ( flags R: event|raw-event )
       ." ascii/key code: " dup .key c@ hex. ( flags R: event|raw-event )
-    then
+    then ( flags R: event|raw-event )
+    drop rdrop ( )
     cr
-    drop rdrop
   ;
 
   \ Enable/disable software test mode. In software test mode, any USB reports
@@ -99,6 +100,7 @@ begin-module keyboard
     \ Update keyb-present variable and led-keyboard-detect.
     ( -- )
     : keyb-detect
+      [ 0 0 stack-checker ]
       detect-ticks @ 1+ ( ticks )
       dup KEYB-DETECT-PERIOD >= if ( ticks )
         drop 0 ( ticks)
@@ -133,12 +135,14 @@ begin-module keyboard
 
     ( -- )
     : update-keymods
+      [ 0 0 stack-checker ]
       new-keymods @ prev-keymods !
       read-keymods new-keymods !
     ;
 
     ( -- )
     : update-keypress
+      [ 0 0 stack-checker ]
       new-keypress @ prev-keypress !
       read-keypress new-keypress !
     ;
@@ -152,6 +156,7 @@ begin-module keyboard
   \ keyboard queue.
   ( -- )
   : keyb-q-hook
+    [ 0 0 stack-checker ]
     \ Pick up all 4 bytes at once.
     key-event-raw .scancode @ keyb-internals :: keyb-q queue-push
   ;
@@ -208,6 +213,7 @@ begin-module keyboard
     \ Populate the key-event-raw object and invoke the key-event-raw-hook.
     ( scancode upndown flags -- )
     : report-key-event
+      [ 3 0 stack-checker ]
       -rot ( flags scancode upndown )
       swap key-event-raw .scancode c! ( flags upndown )
       dup if prev-keymods else new-keymods then @ ( flags upndown keymods )
@@ -220,6 +226,7 @@ begin-module keyboard
     \ Returns true if byte is found in at least one of the byte positions in (32-bit) word.
     ( byte word -- f )
     : find-byte-in-word
+      [ 2 1 stack-checker ]
       4 0 do ( byte word )
         2dup $ff and = if ( byte word )
           2drop
@@ -235,6 +242,7 @@ begin-module keyboard
     \ Returns true if given key is a num-lock or caps-lock key.
     ( key -- f )
     : handle-lock-key
+      [ 1 1 stack-checker ]
       case
         num-lock-key @ of
           locked-flags @ KEY-FLAG-NUM-LOCK xor dup locked-flags ! ( flags )
@@ -253,6 +261,7 @@ begin-module keyboard
     \ process an individual (out of up to four) keydown.
     ( key -- )
     : process-keydn
+      [ 1 0 stack-checker ]
       \ Only process new keypresses
       dup prev-keypress @ find-byte-in-word if drop exit then ( key )
       \ caps-lock/num-lock key events are handed here. They are not reported.
@@ -268,6 +277,7 @@ begin-module keyboard
 
     ( -- )
     : process-keydns \ Are any of the new keys not yet present in the old key-presses?
+      [ 0 0 stack-checker ]
       4 0 do \ Iterate over the up-to-four keypresses
         new-keypress i + c@ ( key|0 )
         ?dup if ( key ) \ Only consider actual keypresses. Dismiss the zeros.
@@ -279,6 +289,7 @@ begin-module keyboard
     \ process an individual (out of up to four) keyup.
     ( old-key -- )
     : process-keyup
+      [ 1 0 stack-checker ]
       \ Only process key ups, i.e. keys that are no longer present in the new keypress list.
       dup new-keypress @ find-byte-in-word if drop exit then ( key )
       true locked-flags @ ( key upndown flags ) \ Parameters for the report-key-event.
@@ -287,6 +298,7 @@ begin-module keyboard
 
     ( -- )
     : process-keyups \ Are any of the old keys no longer present in the new key-presses?
+      [ 0 0 stack-checker ]
       4 0 do \ Iterate over the up-to-four keypresses
         prev-keypress i + c@ ( key|0 )
         ?dup if ( key ) \ Only consider actual keypresses. Dismiss the zeros.
@@ -297,6 +309,7 @@ begin-module keyboard
 
     ( v -- )
     : repeat-timer-start
+      [ 1 0 stack-checker ]
       repeat-ticks-cmp ! ( ) \ Set comparator
       0 repeat-ticks ! \ Restart the timer
     ;
@@ -307,6 +320,7 @@ begin-module keyboard
     \ Invoked by IRQ hander when a key report event has been received.
     ( -- )
     : process-keyreport
+      [ 0 0 stack-checker ]
       update-keymods
       update-keypress
       new-keypress @ prev-keypress @ <> if \ any key-press changes?
@@ -321,7 +335,9 @@ begin-module keyboard
     ;
 
     \ The USB HID 0 interrupt handler.
+    ( -- )
     : usb-hid-0-irq-handle
+      [ 0 0 stack-checker ]
       \ Only consider USB reports (dismiss LED reports)
       USB_HID_0_ISR_USB_REPORT@ if
         \ Acknowledge the USB report interrupt in the USB core.
@@ -344,6 +360,7 @@ begin-module keyboard
   \ Remove scancode from no-repeat key-list. 
   \ Note: does not complain if given scancode is not found.
   : keyb-no-repeat-key-
+    [ 1 0 stack-checker ]
     4 0 do ( scancode )
       dup keyb-internals :: no-repeat-keys i + c@ = if ( scancode )
         0 keyb-internals :: no-repeat-keys i + c! ( scancode )
@@ -356,13 +373,14 @@ begin-module keyboard
   \ Add scancode that won't repeat when leaned on.
   \ Throws x-no-repeat-key-overflow if more than 4 no-repeat keys are added.
   : keyb-no-repeat-key+
+    [ 1 0 stack-checker ]
     \ Attempt to remove the key first, so there are no duplicates.
     dup keyb-no-repeat-key-
     \ Now add the key.
     4 0 do ( scancode )
       \ Find an empty spot
       keyb-internals :: no-repeat-keys i + c@ 0= if ( scancode )
-        keyb-internals :: no-repeat-keys i + c!
+        keyb-internals :: no-repeat-keys i + c! ( )
         unloop exit
       then
     loop
@@ -372,6 +390,7 @@ begin-module keyboard
   \ List the configured no-repeat keys
   ( -- k0 k1 k2 k3 )
   : keyb-no-repeat-keys@
+    [ 0 4 stack-checker ]
     4 0 do
       keyb-internals :: no-repeat-keys @ ( k0..kn-1 acc )
       i 8 * rshift $ff and ( k0 .. kn )
@@ -383,6 +402,7 @@ begin-module keyboard
     \ Report given keypress (unless it's a no-repeat key or the queue is full).
     ( key -- )
     : report-repeat-keypress
+    [ 1 0 stack-checker ]
       dup no-repeat-keys @ find-byte-in-word ( key f ) \ only repeat keys
       keyb-q queue-#free 8 < or ( key f ) \ and only if queue not full
       if drop exit then ( key )
@@ -394,6 +414,7 @@ begin-module keyboard
     \ no-repeat keys.
     ( -- )
     : report-repeat-keypresses
+      [ 0 0 stack-checker ]
       new-keypress @
       begin ( keypresses )
         dup while ( keypresses )
@@ -407,6 +428,7 @@ begin-module keyboard
     \ Increment repeat timer and re-report current keypresses if expired.
     ( -- )
     : keyb-repeat-tick
+      [ 0 0 stack-checker ]
       repeat-ticks @ 1+ ( ticks )
       dup repeat-ticks ! ( ticks )
       repeat-ticks-cmp @ u>= if ( )
@@ -418,6 +440,7 @@ begin-module keyboard
     \ Hooks into the hook-os-timer chain.
     ( -- )
     : keyb-os-tick
+      [ 0 0 stack-checker ]
       keyb-detect
       keyb-repeat-tick
       prev-hook-timer @ execute
@@ -434,6 +457,7 @@ begin-module keyboard
     \ Returns true if given key is a keypad key with mapping depending on num-lock.
     ( event -- f )
     : keypad-num?
+      [ 1 1 stack-checker ]
       .scancode c@ ( scancode )
       dup SCANCODE-KEYPAD-1 >= ( scancode f )
       swap SCANCODE-KEYPAD-DOT <= ( f f )
@@ -477,6 +501,7 @@ begin-module keyboard
 
     ( row mods flags -- f )
     : row-mod-flg-match?
+      [ 3 1 stack-checker ]
       rot >r ( mod flags R: row )
       r@ .flg-mask c@ r@ .flg-val c@ maskmatch? ( mod f R: row )
       swap r@ .mod-mask c@ r@ .mod-val c@ maskmatch? ( f f R: row )
@@ -486,6 +511,7 @@ begin-module keyboard
     \ Event to keymap column mapping.
     ( raw-event -- col )
     : event>keymap-col
+      [ 1 1 stack-checker ]
       >r ( R: raw-event )
       \ Select mapping table to use.
       r@ keypad-num? if keypad-mod-flg>col else mod-flg>col then
@@ -504,6 +530,7 @@ begin-module keyboard
   \ Start the keyboard driver
   ( -- )
   : keyb-start
+    [ 0 0 stack-checker ]
     \ Reset the core.
     RESET_CONTROL_CTRL_USB_RESET RESET_CONTROL_CTRL!
     \ Clear the USB report interrupt in the USB core.
@@ -516,6 +543,7 @@ begin-module keyboard
   \ Stop the keyboard driver
   ( -- )
   : keyb-stop
+    [ 0 0 stack-checker ]
     0 USB_HID_0_IEN_USB_REPORT!
     mie irq-id-usb-hid-0 1<< bic mie!
     keyb-internals ::['] prev-hook-timer hook-os-timer !
@@ -524,26 +552,32 @@ begin-module keyboard
   \ Reset the keyboard queue.
   ( -- )
   : keyb-reset
+    [ 0 0 stack-checker ]
     keyb-internals :: keyb-q queue-reset
   ;
 
   \ Returns true if the keyboard queue overflowed.
   ( -- f )
   : keyb-overflow?
+    [ 0 1 stack-checker ]
     keyb-internals :: keyb-q queue-#free 8 <
   ;
 
   \ Retuns number of events currently in the keyboard queue.
   ( -- n )
   : keyb-#events-pending
+    [ 0 1 stack-checker ]
     keyb-internals :: keyb-q queue-depth
   ;
 
   \ Non-blocking polling for raw (non-mapped) keyboard events.
   ( -- event|0 )
   : keyb-poll-raw-event
+    [ 0 1 stack-checker ]
     keyb-internals :: keyb-q queue-depth 0> if ( )
-      keyb-internals :: keyb-q queue-pop ( event-val )
+      critical{
+        keyb-internals :: keyb-q queue-pop ( event-val )
+      }critical
       \ store all 4 bytes at once.
       keyb-internals :: keyb-poll-latest-event .scancode ! ( )
       \ set .key to 0 for the time being
@@ -557,6 +591,7 @@ begin-module keyboard
   \ Blocking wait for raw (non-mapped) keyboard event.
   ( -- raw-event )
   : keyb-get-raw-event
+    [ 0 1 stack-checker ]
     0
     begin
       drop keyb-poll-raw-event ( event|0)
@@ -568,6 +603,7 @@ begin-module keyboard
   \ May throw x-keymap-no-end.
   ( keymap -- )
   : keyb-keymap!
+    [ 1 0 stack-checker ]
     #256 0 do ( keymap )
       dup i 2 lshift + @ ( keymap keymap-row )
       -1 = if ( keymap ) \ keymap tables ends with -1
@@ -597,7 +633,9 @@ begin-module keyboard
 
   \ Non-blocking polling for mapped key events.
   \ May throw keymap-not-set
+  ( -- event|0 )
   : keyb-poll-event
+    [ 0 1 stack-checker ]
     keyb-poll-raw-event dup 0= if exit then ( raw-event )
     dup .scancode c@ ( raw-event scancode )
     dup keyb-internals :: keymap-#keys >= if drop exit then ( raw-event scancode )
@@ -612,6 +650,7 @@ begin-module keyboard
   \ May throw keymap-not-set
   ( -- event )
   : keyb-get-event
+    [ 0 1 stack-checker ]
     0
     begin
       drop keyb-poll-event ( event|0)
@@ -623,6 +662,7 @@ begin-module keyboard
   \ May throw keymap-not-set
   ( -- event|0 )
   : keyb-poll-keydown-event
+    [ 0 1 stack-checker ]
     keyb-poll-event dup if ( event )
       dup .upndown c@ if drop 0 then ( event|0 )
     then ( event|0 )
@@ -632,6 +672,7 @@ begin-module keyboard
   \ May throw keymap-not-set
   ( -- event )
   : keyb-get-keydown-event
+    [ 0 1 stack-checker ]
     0
     begin
       drop keyb-poll-keydown-event ( event|0 )

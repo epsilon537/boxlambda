@@ -155,6 +155,7 @@ stackbase:
   push x1
   call stackbase
   sub x8, x8, x9
+  addi x8, x8, -1 # Subtract 1 because stackbase is on the stack.
   srai x8, x8, CELLSHIFT # Divide through bytes/cell.
   pop x1
   ret
