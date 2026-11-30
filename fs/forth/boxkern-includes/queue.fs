@@ -22,6 +22,8 @@ begin-structure queue-struct
   field: .queue-base \ Not a pointer. The queue slots start here.
 end-structure
 
+typechecker q-typecheck
+
 \ Create an empty queue object of n elements.
 ( n "name" -- )
 : queue-create
@@ -31,7 +33,8 @@ end-structure
   1- cells queue-struct + allot ( R: queue )
   here r@ .queue-end ! ( R: queue )
   r@ .queue-base r@ .queue-oldest !
-  r@ .queue-base r> .queue-newest ! \ queue is empty when oldest == newest.
+  r@ .queue-base r@ .queue-newest ! \ queue is empty when oldest == newest.
+  r> init-type q-typecheck
 ;
 
 ( queue ptr -- ptr' )
@@ -48,6 +51,7 @@ end-structure
 \ ( queue -- f )
 : queue-empty?
   [ 1 1 stack-checker ]
+  q-typecheck
   dup .queue-oldest @ ( queue oldest )
   swap .queue-newest @ ( oldest newest )
   =
@@ -56,6 +60,7 @@ end-structure
 \ ( queue -- f )
 : queue-full?
   [ 1 1 stack-checker ]
+  q-typecheck
   dup .queue-newest @ ( queue newest )
   over swap (queueptr-wrapinc) ( queue newest' )
   swap .queue-oldest @ = ( f )
@@ -65,6 +70,7 @@ end-structure
 \ ( x queue -- )
 : queue-push
   [ 2 0 stack-checker ]
+  q-typecheck
   dup queue-full? triggers x-queue-obj-overflow ( x queue )
   >r ( x R: queue )
   r@ .queue-newest @ ( x newest R: queue )
@@ -77,6 +83,7 @@ end-structure
 \ ( queue -- x )
 : queue-pop
   [ 1 1 stack-checker ]
+  q-typecheck
   dup queue-empty? triggers x-queue-obj-underflow ( queue )
   >r ( R: queue )
   r@ .queue-oldest @ ( oldest R: queue )
@@ -90,6 +97,7 @@ end-structure
 ( queue -- n )
 : queue-max-depth
   [ 1 1 stack-checker ]
+  q-typecheck
   dup .queue-end @ ( queue end )
   swap .queue-base - ( end-base )
   2 rshift 1-
@@ -99,6 +107,7 @@ end-structure
 ( queue -- n )
 : queue-depth
   [ 1 1 stack-checker ]
+  q-typecheck
   dup .queue-newest @ ( queue newest )
   over .queue-oldest @ ( queue newest oldest )
   2dup >= if ( queue newest oldest )
@@ -114,6 +123,7 @@ end-structure
 ( queue -- n )
 : queue-#free
   [ 1 1 stack-checker ]
+  q-typecheck
   dup queue-max-depth ( queue max )
   swap queue-depth ( max depth )
   - ( free )
@@ -123,6 +133,7 @@ end-structure
 ( queue -- )
 : queue-reset
   [ 1 0 stack-checker ]
+  q-typecheck
   dup .queue-base over .queue-oldest !
   dup .queue-base over .queue-newest !
   drop
