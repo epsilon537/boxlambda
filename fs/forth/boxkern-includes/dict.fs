@@ -110,12 +110,37 @@
 \ Find which Word addr belongs to.
 : traceinside. ( addr -- )
   inside-code>link ( link|0 ) 
-  dup if ( link|0 )
+  ?dup if ( link|0 )
     dup link>code ." ( " hex. ( link )
     dup link>code ." + " searching-for @ swap - hex. ( link )
     ." ) "
     dup link>wid wordlist-name@ ctype ."  :: " ( link )
-    link>name ctype
+    link>name ctype ( )
+    cr
   then
+;
+
+\ Trace back from given return stack pointer.
+( rp -- )
+: traceback
+  begin ( rp ) 
+    dup @ traceinside. ( rp )
+    4 + ( rp' )
+    dup rsbase >= ( rp f )
+  until ( rp )
+  drop ( )
+;
+
+\ Trace back most recent exception
+( -- )
+: traceback-except
+  tracebuffer ( addr len )
+  over + ( addr end-addr)
+  swap begin ( end-addr addr  )
+    dup @ traceinside. ( end-addr addr )
+    4 + ( end-addr addr' )
+    2dup <= ( end-addr addr f )
+  until ( end-addr addr )
+  2drop ( )
 ;
 

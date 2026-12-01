@@ -148,6 +148,22 @@ stackbase:
   ret
 
 # -----------------------------------------------------------------------------
+  Definition Flag_visible, "rsbase" # ( -- addr )
+# -----------------------------------------------------------------------------
+rsbase:
+  push x1
+  call irqmode
+  bne x8, zero, 1f
+  laf x8, gp_tp_sp
+  lc x8, 8(x8)
+  j 2f
+1:
+  laf x8, __irq_returnstack
+2:
+  pop x1
+  ret
+
+# -----------------------------------------------------------------------------
   Definition Flag_visible, "depth"
                                   # ( -- Number of elements that have been on datastack before )
 # -----------------------------------------------------------------------------
@@ -163,11 +179,11 @@ stackbase:
 # -----------------------------------------------------------------------------
   Definition Flag_visible, "rdepth"
 # -----------------------------------------------------------------------------
-  laf x15, gp_tp_sp
-  lc x15, 8(x15) # Calculate stack fill gauge
-  sub x15, x15, sp
-  pushdatos
-  srai x8, x15, CELLSHIFT # Divide through bytes/cell.
+  push x1
+  call rsbase
+  sub x8, x8, sp
+  srai x8, x8, CELLSHIFT # Divide through bytes/cell.
+  pop x1
   ret
 
 #------------------------------------------------------------------------------

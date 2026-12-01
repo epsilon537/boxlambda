@@ -62,8 +62,8 @@ hexdot: # ( u -- ) Print an unsigned number in Base 16, independent of number su
   write "Returnstack: [ "
 
   # Calculate number of elements on datastack
-  laf x15, gp_tp_sp
-  lc x15, 8(x15)
+  call rsbase
+  popda x15
   sub x15, x15, sp
   blt x15, zero, 2f # Stack underflow ? Do not print a zillion of locations.
   srli x11, x15, CELLSHIFT
@@ -75,8 +75,8 @@ hexdot: # ( u -- ) Print an unsigned number in Base 16, independent of number su
 
   beq x11, zero, 2f # Don't print elements for an empty stack
 
-  laf x15, gp_tp_sp
-  lc x10, 8(x15) # Start here !
+  call rsbase
+  popda x10 # Start here !
 
 1: # Fetch stack element directly
    pushdatos

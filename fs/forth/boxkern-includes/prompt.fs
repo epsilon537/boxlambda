@@ -1,10 +1,15 @@
+compileto-save
+compiletoimem
+
 hook-interpret @ variable prompt-prev-interpret
 
 : interpret-w-except-trace
   prompt-prev-interpret @ try ?dup if ( exc )
-   ." ***Uncaught Exception***" cr 
-   ." Raised by: " raised-by @ traceinside. cr
+   ." ***Uncaught Exception***" cr
    execute
+   ." Raised by: " raised-by @ traceinside.
+   ." Backtrace: " cr
+   traceback-except
    quit
   then
 ;
@@ -29,4 +34,6 @@ hook-interpret @ variable prompt-prev-interpret
 \ Update the quit hook so that if quit is called,
 \ we get back into the quit_w_cwd loop.
 ' quit_w_cwd hook-quit !
+
+compileto-restore
 

@@ -24,6 +24,15 @@
 # software.
 
 #------------------------------------------------------------------------------
+  Definition Flag_visible, "tracebuffer" # ( -- addr len )
+#------------------------------------------------------------------------------
+  pushdatos
+  laf x8, TraceBuffer
+  pushdatos
+  laf x8, TraceBufferSize
+  ret
+
+#------------------------------------------------------------------------------
   Definition Flag_visible|Flag_variable, "raised-by" # ( -- addr )
   CoreVariable raised_by
 #------------------------------------------------------------------------------
@@ -35,9 +44,18 @@
   Definition Flag_visible, "?raise" # ( xt|0 -- | 0 )
 _raise: # Raise an exception with the exception type in the TOS register.
 # -----------------------------------------------------------------------------
-  beq x8, zero, 1f
+  beq x8, zero, 2f
   laf x14, raised_by
   sc ra, 0(x14)
+  laf x15, TraceBuffer
+1:
+  lc x14, 0(sp)
+  sc x14, 0(x15)
+  addi sp, sp, CELL
+  addi x15, x15, CELL
+  laf x14, TraceBuffer + TraceBufferSize
+  blt x15, x14, 1b
+
   laf x14, ExceptionFramePointer
   lc x15, 0(x14)
   mv sp, x15      # Switch SP to ExceptionFrame.
@@ -46,7 +64,7 @@ _raise: # Raise an exception with the exception type in the TOS register.
   popdouble x9 ra # Switch PSP and RA to PSP and RA store in ExceptionFrame.
                   # This means, we'll be returning to try's caller.
   ret
-1: # No exception.
+2: # No exception.
   drop
   ret
 

@@ -182,6 +182,9 @@ ramallot Numberbuffer, Numberbufferlength+1 # Reserviere mal großzügig 72 Byte
 .equ Maximuminput,   tiblength        # Input buffer for an Address-Length string
 ramallot Inputbuffer, Maximuminput
 
+.equ TraceBufferSize, 16*CELL
+ramallot TraceBuffer, TraceBufferSize # Exception trace is recorded here
+
 .equ EmemDictionaryStart, __forth_emem_start # Start of EMEM dictionary, __forth_emem_start is a linker variable.
 .equ ImemDictionaryStart, rampointer # Start of IMEM dictionary
 .equ ImemDictionaryEnd, __forth_imem_end    # End of IMEM dictionary. __forth_imem_end is a linker variable.
