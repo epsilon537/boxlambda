@@ -34,7 +34,10 @@ end-structure
 : stack-push
   >r ( x R: stack )
   r@ .stack-top @ ( x sp R: stack )
-  dup r@ .stack-end @ < averts x-stack-obj-overflow ( x sp R: stack )
+  dup r@ .stack-end @ >= if
+     ." stack-obj: " r@ hex. cr
+     ['] x-stack-obj-overflow ?raise ( x sp R: stack )
+  then
   tuck ! ( sp R: stack )
   cell+ r> .stack-top ! 
 ;

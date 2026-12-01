@@ -34,10 +34,9 @@ OS-TICK-MS mtimer-msec-to-clocks 2constant OS-TICK-CLOCKS
   hook-os-timer @ execute
 ;
 
-' (mtime-irq-handle) irq-timer !
-
 ( -- )
 : os-timer-start
+  ['] (mtime-irq-handle) irq-timer !
   mtime64 OS-TICK-CLOCKS d+ mtimecmp64!
   mie irq-id-timer 1<< or mie!
 ;

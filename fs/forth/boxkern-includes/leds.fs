@@ -1,6 +1,7 @@
 \ BoxLambda Forth
 \ LED driver
 
+\ Create a led setter Word. The given mask value specifies the GPIO bit to use.
 : led! ( mask "name" -- )
   create
     \ compile-time: store the parameter in the dictionary body
@@ -14,6 +15,7 @@
     then
 ;
 
+\ Create a led getter Word. The given mask value specifies the GPIO bit to use.
 : led@ ( mask "name" -- )
   create
     \ compile-time: store the parameter in the dictionary body
@@ -24,11 +26,13 @@
 ;
 
 1 led! led-keyboard-detect!
+\ The following leds don't have a fixed purpose yet.
 2 led! led-5!
 4 led! led-6!
 8 led! led-7!
 
 1 led@ led-keyboard-detect@
+\ The following leds don't have a fixed purpose yet.
 2 led@ led-5@
 4 led@ led-6@
 8 led@ led-7@
