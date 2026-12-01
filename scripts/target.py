@@ -7,21 +7,368 @@
 # - flash or load a bitstream, bootloader, and/or application image.
 # - upload or download a directory as RAM disk image.
 # - attach a debugger.
+# - forward Linux keyboard input to the BoxLambda USB-HID peripheral.
 
 import argparse
-import sys
+import socket
 import subprocess
+import sys
+import time
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 OPENOCD_CFG = f"{SCRIPT_DIR}/openocd.cfg"
+
+# USB-HID register offsets.
+REG_STATUS = 0x08
+REG_KEY_MODS = 0x0C
+REG_KEYS = 0x10
+
+DEFAULT_USB_HID_BASE = 0x10000040
+OPENOCD_TCL_PORT = 6666
+
+try:
+    from evdev import InputDevice, ecodes, list_devices
+except ImportError:
+    InputDevice = None
+    ecodes = None
+
+
+def linux_key_to_hid():
+    """Build Linux evdev KEY_* -> USB HID keyboard usage mapping."""
+    pairs = {}
+
+    def add(name, usage):
+        code = getattr(ecodes, "KEY_" + name, None)
+        if code is not None:
+            pairs[code] = usage
+
+    # A-Z: HID usages 0x04..0x1d.
+    for i, letter in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZ"):
+        add(letter, 0x04 + i)
+
+    # 1..9, 0: HID usages 0x1e..0x27.
+    for i, digit in enumerate("123456789"):
+        add(digit, 0x1E + i)
+    add("0", 0x27)
+
+    fixed = {
+        "ENTER": 0x28,
+        "ESC": 0x29,
+        "BACKSPACE": 0x2A,
+        "TAB": 0x2B,
+        "SPACE": 0x2C,
+        "MINUS": 0x2D,
+        "EQUAL": 0x2E,
+        "LEFTBRACE": 0x2F,
+        "RIGHTBRACE": 0x30,
+        "BACKSLASH": 0x31,
+        "102ND": 0x32,
+        "SEMICOLON": 0x33,
+        "APOSTROPHE": 0x34,
+        "GRAVE": 0x35,
+        "COMMA": 0x36,
+        "DOT": 0x37,
+        "SLASH": 0x38,
+        "CAPSLOCK": 0x39,
+        "F1": 0x3A,
+        "F2": 0x3B,
+        "F3": 0x3C,
+        "F4": 0x3D,
+        "F5": 0x3E,
+        "F6": 0x3F,
+        "F7": 0x40,
+        "F8": 0x41,
+        "F9": 0x42,
+        "F10": 0x43,
+        "F11": 0x44,
+        "F12": 0x45,
+        "PRINT": 0x46,
+        "SCROLLLOCK": 0x47,
+        "PAUSE": 0x48,
+        "INSERT": 0x49,
+        "HOME": 0x4A,
+        "PAGEUP": 0x4B,
+        "DELETE": 0x4C,
+        "END": 0x4D,
+        "PAGEDOWN": 0x4E,
+        "RIGHT": 0x4F,
+        "LEFT": 0x50,
+        "DOWN": 0x51,
+        "UP": 0x52,
+        "NUMLOCK": 0x53,
+        "KPSLASH": 0x54,
+        "KPASTERISK": 0x55,
+        "KPMINUS": 0x56,
+        "KPPLUS": 0x57,
+        "KPENTER": 0x58,
+        "KP1": 0x59,
+        "KP2": 0x5A,
+        "KP3": 0x5B,
+        "KP4": 0x5C,
+        "KP5": 0x5D,
+        "KP6": 0x5E,
+        "KP7": 0x5F,
+        "KP8": 0x60,
+        "KP9": 0x61,
+        "KP0": 0x62,
+        "KPDOT": 0x63,
+        "COMPOSE": 0x65,
+        "POWER": 0x66,
+        "KPEQUAL": 0x67,
+        "F13": 0x68,
+        "F14": 0x69,
+        "F15": 0x6A,
+        "F16": 0x6B,
+        "F17": 0x6C,
+        "F18": 0x6D,
+        "F19": 0x6E,
+        "F20": 0x6F,
+        "F21": 0x70,
+        "F22": 0x71,
+        "F23": 0x72,
+        "F24": 0x73,
+        "HELP": 0x75,
+        "MENU": 0x76,
+        "UNDO": 0x7A,
+        "CUT": 0x7B,
+        "COPY": 0x7C,
+        "PASTE": 0x7D,
+        "FIND": 0x7E,
+        "MUTE": 0x7F,
+        "VOLUMEUP": 0x80,
+        "VOLUMEDOWN": 0x81,
+    }
+
+    for name, usage in fixed.items():
+        add(name, usage)
+
+    return pairs
+
+
+class OpenOCDTcl:
+    """Minimal client for OpenOCD's Tcl RPC port."""
+
+    def __init__(self, host="127.0.0.1", port=OPENOCD_TCL_PORT):
+        self.sock = socket.create_connection((host, port), timeout=5.0)
+        self.sock.settimeout(5.0)
+
+    def command(self, command):
+        self.sock.sendall(command.encode("ascii") + b"\x1a")
+        response = bytearray()
+
+        while True:
+            chunk = self.sock.recv(4096)
+            if not chunk:
+                raise ConnectionError("OpenOCD closed the Tcl connection")
+
+            marker = chunk.find(b"\x1a")
+            if marker >= 0:
+                response.extend(chunk[:marker])
+                return response.decode("utf-8", errors="replace").strip()
+
+            response.extend(chunk)
+
+    def close(self):
+        self.sock.close()
+
+
+class KeyboardInjector:
+    def __init__(self, ocd, base, verbose=False):
+        self.ocd = ocd
+        self.base = base
+        self.verbose = verbose
+        self.pressed = set()
+        self.modifiers = 0
+
+        self.key_to_hid = linux_key_to_hid()
+
+        self.modifier_usages = {
+            ecodes.KEY_LEFTCTRL: 1 << 0,
+            ecodes.KEY_LEFTSHIFT: 1 << 1,
+            ecodes.KEY_LEFTALT: 1 << 2,
+            ecodes.KEY_LEFTMETA: 1 << 3,
+            ecodes.KEY_RIGHTCTRL: 1 << 4,
+            ecodes.KEY_RIGHTSHIFT: 1 << 5,
+            ecodes.KEY_RIGHTALT: 1 << 6,
+            ecodes.KEY_RIGHTMETA: 1 << 7,
+        }
+
+        # Initialize the USB-HID keyboard registers.
+        self.ocd.command(f"mww 0x{base + REG_STATUS:08x} 0x9")
+
+    def send_report(self):
+        # The hardware register has four 8-bit key slots.
+        usages = sorted(self.key_to_hid[key] for key in self.pressed if key in self.key_to_hid)
+
+        if len(usages) > 4:
+            # HID ErrorRollOver usage in every available key slot.
+            usages = [0x01] * 4
+        else:
+            usages += [0] * (4 - len(usages))
+
+        keys_word = sum(usage << (8 * i) for i, usage in enumerate(usages))
+
+        # Keep these ordered: writing KEYS triggers the USB report IRQ.
+        self.ocd.command(
+            f"mww 0x{self.base + REG_KEY_MODS:08x} "
+            f"0x{self.modifiers:02x}; "
+            f"mww 0x{self.base + REG_KEYS:08x} "
+            f"0x{keys_word:08x}"
+        )
+
+        if self.verbose:
+            print(f"mods=0x{self.modifiers:02x} keys={usages} (KEYS=0x{keys_word:08x})")
+
+    def handle_key(self, code, value):
+        # evdev values: 0=release, 1=press, 2=autorepeat.
+        if value == 2:
+            return
+
+        if code in self.modifier_usages:
+            bit = self.modifier_usages[code]
+            if value == 1:
+                self.modifiers |= bit
+            else:
+                self.modifiers &= ~bit
+
+        elif code in self.key_to_hid:
+            if value == 1:
+                self.pressed.add(code)
+            else:
+                self.pressed.discard(code)
+
+        else:
+            return
+
+        self.send_report()
+
+    def release_all(self):
+        self.pressed.clear()
+        self.modifiers = 0
+        self.send_report()
+
+
+def run_keyboard_mode(openocd_cmd, device_path, base, verbose):
+    if InputDevice is None:
+        raise RuntimeError(
+            "Missing dependency: install python-evdev (Arch: sudo pacman -S python-evdev)"
+        )
+
+    dev = None
+    ocd = None
+    injector = None
+    grabbed = False
+    openocd = None
+
+    try:
+        dev = InputDevice(device_path)
+        print(f"Using keyboard: {dev.path}: {dev.name}")
+
+        print("Starting OpenOCD...")
+        openocd = subprocess.Popen(openocd_cmd)
+
+        # Wait for the OpenOCD Tcl server to become available.
+        deadline = time.monotonic() + 15.0
+
+        while True:
+            if openocd.poll() is not None:
+                raise RuntimeError(f"OpenOCD exited with status {openocd.returncode}")
+
+            try:
+                probe = socket.create_connection(
+                    ("127.0.0.1", OPENOCD_TCL_PORT),
+                    timeout=0.5,
+                )
+                probe.close()
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("Timed out waiting for OpenOCD Tcl server")
+                time.sleep(0.1)
+
+        ocd = OpenOCDTcl()
+        injector = KeyboardInjector(ocd, base, verbose)
+
+        # Establish a known all-keys-released state.
+        injector.send_report()
+
+        print("Forwarding keyboard events. Press Ctrl-Alt-Esc or Ctrl-C to stop.")
+
+        # Track physical key state separately for the emergency chord.
+        physically_pressed = set()
+
+        for event in dev.read_loop():
+            if event.type != ecodes.EV_KEY:
+                continue
+
+            if event.value == 2:
+                continue
+
+            if event.value == 1:
+                physically_pressed.add(event.code)
+            else:
+                physically_pressed.discard(event.code)
+
+            ctrl_down = bool(physically_pressed & {ecodes.KEY_LEFTCTRL, ecodes.KEY_RIGHTCTRL})
+            alt_down = bool(physically_pressed & {ecodes.KEY_LEFTALT, ecodes.KEY_RIGHTALT})
+            esc_down = ecodes.KEY_ESC in physically_pressed
+
+            if ctrl_down and alt_down and esc_down:
+                print("\nEmergency exit: Ctrl-Alt-Esc.")
+                break
+
+            injector.handle_key(event.code, event.value)
+
+    except KeyboardInterrupt:
+        print("\nStopping.")
+
+    finally:
+        # Release all keys before disconnecting from OpenOCD.
+        if injector is not None:
+            try:
+                injector.release_all()
+            except Exception as exc:
+                print(
+                    f"Warning: could not send final key-release report: {exc}",
+                    file=sys.stderr,
+                )
+
+        if ocd is not None:
+            ocd.close()
+
+        if dev is not None:
+            dev.close()
+
+        # Stop the OpenOCD process started by this function.
+        if openocd is not None and openocd.poll() is None:
+            openocd.terminate()
+            try:
+                openocd.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                openocd.kill()
+                openocd.wait()
+
+
+def print_devices() -> None:
+    for path in list_devices():
+        try:
+            dev = InputDevice(path)
+            caps = dev.capabilities()
+            if ecodes.EV_KEY in caps:
+                print(f"{path}: {dev.name}")
+            dev.close()
+        except OSError:
+            pass
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Load and control BoxLambda target.")
 
     parser.add_argument(
-        "-verilator", action="store_true", help="Connect to verilator model instead of FPGA."
+        "-verilator",
+        action="store_true",
+        help="Connect to verilator model instead of FPGA.",
     )
 
     parser.add_argument(
@@ -101,7 +448,31 @@ def parse_args():
     parser.add_argument(
         "-keyboard",
         action="store_true",
-        help="Wait for keyboard app to connect.",
+        help="Start OpenOCD and forward keyboard input.",
+    )
+
+    parser.add_argument(
+        "-device",
+        help="evdev keyboard device, e.g. /dev/input/event7.",
+    )
+
+    parser.add_argument(
+        "-list",
+        action="store_true",
+        help="list input devices and exit",
+    )
+
+    parser.add_argument(
+        "-base",
+        type=lambda s: int(s, 0),
+        default=DEFAULT_USB_HID_BASE,
+        help="USB-HID peripheral base address.",
+    )
+
+    parser.add_argument(
+        "-verbose",
+        action="store_true",
+        help="Print injected keyboard reports.",
     )
 
     return parser.parse_args()
@@ -120,21 +491,26 @@ def validate_file(path: Path, label: str):
 def main():
     args = parse_args()
 
+    if args.list:
+        print_devices()
+        return 0
+
+    if args.keyboard and not args.device:
+        print("Error: -keyboard requires -device.", file=sys.stderr)
+        return 1
+
     print("=== Target Control ===")
 
-    # The parsed arguments are mapped to command lists to be executed by
-    # the shell, openocd and/or openFPGAloader.
-
-    # List of shell commands to execute before running openocd or openFPGAloader
+    # Lists of commands to execute.
     shell_cmd_lists_early = []
     openocd_cmd_list = []
     openfpga_cmd_list = []
-    # List of shell commands to execute after running openocd or openFPGAloader
     shell_cmd_lists_late = []
 
     if args.verilator:
         print("Connection to verilator model requested")
         openocd_cmd_list += ["-c", "set VERILATOR 1"]
+
     else:
         if args.flash_bit:
             validate_file(args.flash_bit, "Bitstream file")
@@ -164,16 +540,18 @@ def main():
         print(f"Uploading dir as RAM disk: {args.load_fs}")
         shell_cmd_lists_early.append(["dd", "if=/dev/zero", "of=boxfs.img", "bs=1M", "count=1"])
         shell_cmd_lists_early.append(["mkfs.fat", "-S", "512", "boxfs.img"])
-        # subprocess doesn't go through shell -> use python to do the globbing.
+
         files = [str(p) for p in Path(args.load_fs).glob("*")]
         shell_cmd_lists_early.append(["mcopy", "-i", "boxfs.img", "-s", *files, "::/"])
-        openocd_cmd_list += ["-c", f"set LOAD_FS boxfs.img"]
+        openocd_cmd_list += ["-c", "set LOAD_FS boxfs.img"]
 
     if args.dump_fs:
         print(f"Dumping RAM disk to dir: {args.dump_fs}")
         shell_cmd_lists_early.append(["rm", "-f", f"{args.dump_fs}.img"])
         shell_cmd_lists_early.append(["rm", "-rf", args.dump_fs])
+
         openocd_cmd_list += ["-c", f"set DUMP_FS {args.dump_fs}.img"]
+
         shell_cmd_lists_late.append(["mkdir", args.dump_fs])
         shell_cmd_lists_late.append(
             ["mcopy", "-i", f"{args.dump_fs}.img", "-s", "::*", args.dump_fs]
@@ -200,23 +578,40 @@ def main():
         print("Wait for keyboard app requested")
         openocd_cmd_list += ["-c", "set KEYBOARD 1"]
 
-    # Now we execute the command lists:
-
+    # Execute early shell commands.
     if shell_cmd_lists_early:
         for cmd_list in shell_cmd_lists_early:
             subprocess.run(["echo"] + cmd_list)
             subprocess.run(cmd_list, check=True)
 
+    # Flash the FPGA if requested.
     if openfpga_cmd_list:
         openfpga_cmd_list = ["openFPGALoader", "-b", "arty_a7_100t"] + openfpga_cmd_list
+
         subprocess.run(["echo"] + openfpga_cmd_list)
         subprocess.run(openfpga_cmd_list, check=True)
 
+    # Start OpenOCD, optionally with keyboard forwarding.
     if openocd_cmd_list:
         openocd_cmd_list = ["openocd"] + openocd_cmd_list + ["-f", OPENOCD_CFG]
-        subprocess.run(["echo"] + openocd_cmd_list)
-        subprocess.run(openocd_cmd_list, check=True)
 
+        subprocess.run(["echo"] + openocd_cmd_list)
+
+        if args.keyboard:
+            try:
+                run_keyboard_mode(
+                    openocd_cmd_list,
+                    args.device,
+                    args.base,
+                    args.verbose,
+                )
+            except (OSError, RuntimeError, ConnectionError, socket.timeout) as exc:
+                print(f"Error: {exc}", file=sys.stderr)
+                return 1
+        else:
+            subprocess.run(openocd_cmd_list, check=True)
+
+    # Execute late shell commands.
     if shell_cmd_lists_late:
         for cmd_list in shell_cmd_lists_late:
             subprocess.run(["echo"] + cmd_list)
@@ -225,6 +620,8 @@ def main():
     if not (openfpga_cmd_list or openocd_cmd_list):
         print("Nothing to do. Use -h for help.")
 
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

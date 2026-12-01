@@ -9,8 +9,10 @@ os-timer-start
 keyboard import
 keyb-start
 
+." Loading keymap... "
 include /forth/keymap-azerty-be.fs
 \ include /forth/keymap-qwerty-us.fs
+." Done." cr
 
 vera import
 vera-init
