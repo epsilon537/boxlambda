@@ -73,11 +73,20 @@
 \ Divide by 8.
 : 8/ 3 rshift [inline] [1-foldable] ;
 
+\ Multiply by 8.
+: 8* 3 lshift [inline] [1-foldable] ;
+
 \ Divide by 4.
 : 4/ 2 rshift [inline] [1-foldable] ;
 
+\ Multiply by 4.
+: 4* 2 lshift [inline] [1-foldable] ;
+
 \ Divide by cell size
 : cell/ 4/ [inline] [1-foldable] ;
+
+\ Sign-extended load byte
+: sc@ ( addr -- n ) c@ 24 lshift 24 arshift ;
 
 : literal ( n -- ) literal, [immediate] ;
 

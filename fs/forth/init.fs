@@ -14,6 +14,10 @@ include /forth/keymap-azerty-be.fs
 \ include /forth/keymap-qwerty-us.fs
 ." Done." cr
 
+include /forth/mouse.fs
+mouse import
+mouse-start
+
 vera import
 vera-init
 

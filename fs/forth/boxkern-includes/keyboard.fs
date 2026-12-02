@@ -1,5 +1,5 @@
 \ BoxLambda Forth
-\ USB HID dispatcher
+\ Keyboard driver.
 
 begin-module keyboard
 
@@ -147,22 +147,23 @@ begin-module keyboard
       read-keypress new-keypress !
     ;
 
-  end-module
+    \ The raw key-event object referred to from the key-event-raw-hook.
+    create key-event-raw key-event-struct-raw allot
 
-  \ The raw key-event object to be referred to from the key-event-raw-hook.
-  create key-event-raw key-event-struct-raw allot
+  end-module
 
   \ The default interrupt-level key event hook: add the event to the
   \ keyboard queue.
-  ( -- )
+  ( event-raw -- )
   : keyb-q-hook
-    [ 0 0 stack-checker ]
+    [ 1 0 stack-checker ]
     \ Pick up all 4 bytes at once.
-    key-event-raw .scancode @ keyb-internals :: keyb-q queue-push
+    .scancode @ keyb-internals :: keyb-q queue-push
   ;
 
   \ Interrupt-level key event hook. Can be used for 'on-key' type
   \ custom event handling.
+  ( event-raw -- )
   ' keyb-q-hook variable key-event-raw-hook
 
   keyb-internals continue-module
@@ -220,7 +221,7 @@ begin-module keyboard
       key-event-raw .modifiers c! ( flags upndown )
       key-event-raw .upndown c! ( flags )
       key-event-raw .flags c! ( )
-      key-event-raw-hook @ execute ( )
+      key-event-raw key-event-raw-hook @ execute ( )
     ;
 
     \ Returns true if byte is found in at least one of the byte positions in (32-bit) word.
