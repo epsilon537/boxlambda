@@ -12,6 +12,7 @@
 import argparse
 import socket
 import subprocess
+import selectors
 import sys
 import time
 from pathlib import Path
@@ -23,8 +24,10 @@ OPENOCD_CFG = f"{SCRIPT_DIR}/openocd.cfg"
 REG_STATUS = 0x08
 REG_KEY_MODS = 0x0C
 REG_KEYS = 0x10
+REG_MOUSE = 0x14
 
 DEFAULT_USB_HID_BASE = 0x10000040
+DEFAULT_USB_HID_MOUSE_BASE = 0x10000080
 OPENOCD_TCL_PORT = 6666
 
 try:
@@ -249,98 +252,197 @@ class KeyboardInjector:
         self.send_report()
 
 
-def run_keyboard_mode(openocd_cmd, device_path, base, verbose):
+class MouseInjector:
+    """Forward Linux relative mouse motion and buttons to a USB-HID device."""
+
+    def __init__(self, ocd, base, verbose=False):
+        self.ocd = ocd
+        self.base = base
+        self.verbose = verbose
+        self.dx = 0
+        self.dy = 0
+        self.buttons = 0
+
+        # USB-HID mouse reports use signed 8-bit X/Y deltas and three buttons.
+        self.button_bits = {
+            ecodes.BTN_LEFT: 1 << 16,
+            ecodes.BTN_RIGHT: 1 << 17,
+            ecodes.BTN_MIDDLE: 1 << 18,
+        }
+
+        # USB_TYP=MOUSE (2), BLOCK_REPORTS=1 (bit 3).
+        self.ocd.command(f"mww 0x{base + REG_STATUS:08x} 0xA")
+
+    @staticmethod
+    def _signed_byte(value):
+        # Store the low 8 bits of a signed two's-complement delta.
+        return value & 0xFF
+
+    def handle_event(self, event):
+        if event.type == ecodes.EV_REL:
+            if event.code == ecodes.REL_X:
+                self.dx += event.value
+            elif event.code == ecodes.REL_Y:
+                self.dy += event.value
+        elif event.type == ecodes.EV_KEY and event.code in self.button_bits:
+            bit = self.button_bits[event.code]
+            if event.value == 1:
+                self.buttons |= bit
+            elif event.value == 0:
+                self.buttons &= ~bit
+        elif event.type == ecodes.EV_SYN and event.code == ecodes.SYN_REPORT:
+            self.send_report()
+
+    def send_report(self):
+        # Split unusually large accumulated movement into signed-byte chunks.
+        # A normal evdev SYN_REPORT will generally need just one report.
+        had_motion = bool(self.dx or self.dy)
+        while self.dx or self.dy:
+            dx = max(-127, min(127, self.dx))
+            dy = max(-127, min(127, self.dy))
+            self.dx -= dx
+            self.dy -= dy
+            value = (
+                self._signed_byte(dy)
+                | (self._signed_byte(dx) << 8)
+                | self.buttons
+            )
+            self.ocd.command(f"mww 0x{self.base + REG_MOUSE:08x} 0x{value:08x}")
+            if self.verbose:
+                print(f"mouse dx={dx} dy={dy} buttons=0x{self.buttons >> 16:01x}")
+
+        # Button-only changes (and the initial all-released report) need a report.
+        if not had_motion:
+            self.ocd.command(
+                f"mww 0x{self.base + REG_MOUSE:08x} 0x{self.buttons:08x}"
+            )
+            if self.verbose:
+                print(f"mouse dx=0 dy=0 buttons=0x{self.buttons >> 16:01x}")
+
+    def release_all(self):
+        self.dx = 0
+        self.dy = 0
+        self.buttons = 0
+        self.send_report()
+
+
+def wait_for_openocd(openocd_cmd):
+    """Start OpenOCD and wait until its Tcl server accepts connections."""
+    process = subprocess.Popen(openocd_cmd)
+    deadline = time.monotonic() + 15.0
+
+    while True:
+        if process.poll() is not None:
+            raise RuntimeError(f"OpenOCD exited with status {process.returncode}")
+        try:
+            probe = socket.create_connection(("127.0.0.1", OPENOCD_TCL_PORT), timeout=0.5)
+            probe.close()
+            return process
+        except OSError:
+            if time.monotonic() >= deadline:
+                process.terminate()
+                raise RuntimeError("Timed out waiting for OpenOCD Tcl server")
+            time.sleep(0.1)
+
+
+def run_input_mode(openocd_cmd, keyboard_device, mouse_device,
+                   keyboard_base, mouse_base, verbose):
+    """Run keyboard and/or mouse injection over one OpenOCD Tcl connection."""
     if InputDevice is None:
         raise RuntimeError(
             "Missing dependency: install python-evdev (Arch: sudo pacman -S python-evdev)"
         )
 
-    dev = None
+    devices = []
+    grabbed_devices = []
     ocd = None
-    injector = None
-    grabbed = False
     openocd = None
+    keyboard = None
+    mouse = None
+    selector = selectors.DefaultSelector()
+    physically_pressed = set()
 
     try:
-        dev = InputDevice(device_path)
-        print(f"Using keyboard: {dev.path}: {dev.name}")
+        if keyboard_device:
+            dev = InputDevice(keyboard_device)
+            devices.append(("keyboard", dev))
+            print(f"Using keyboard: {dev.path}: {dev.name}")
+        if mouse_device:
+            dev = InputDevice(mouse_device)
+            devices.append(("mouse", dev))
+            print(f"Using mouse: {dev.path}: {dev.name}")
+            dev.grab()
+            grabbed_devices.append(dev)
+            print(f"Grabbed mouse exclusively")
 
         print("Starting OpenOCD...")
-        openocd = subprocess.Popen(openocd_cmd)
+        openocd = wait_for_openocd(openocd_cmd)
+        ocd = OpenOCDTcl()
 
-        # Wait for the OpenOCD Tcl server to become available.
-        deadline = time.monotonic() + 15.0
+        if keyboard_device:
+            keyboard = KeyboardInjector(ocd, keyboard_base, verbose)
+            keyboard.send_report()
+        if mouse_device:
+            mouse = MouseInjector(ocd, mouse_base, verbose)
+            mouse.send_report()
+
+        for kind, dev in devices:
+            selector.register(dev.fd, selectors.EVENT_READ, (kind, dev))
+
+        modes = " and ".join(kind for kind, _ in devices)
+        print(f"Forwarding {modes} events. Press Ctrl-Alt-Esc or Ctrl-C to stop.")
 
         while True:
-            if openocd.poll() is not None:
-                raise RuntimeError(f"OpenOCD exited with status {openocd.returncode}")
+            for key, _ in selector.select():
+                kind, dev = key.data
+                for event in dev.read():
+                    if kind == "keyboard":
+                        if event.type != ecodes.EV_KEY:
+                            continue
+                        if event.value == 2:
+                            continue
+                        if event.value == 1:
+                            physically_pressed.add(event.code)
+                        else:
+                            physically_pressed.discard(event.code)
 
-            try:
-                probe = socket.create_connection(
-                    ("127.0.0.1", OPENOCD_TCL_PORT),
-                    timeout=0.5,
-                )
-                probe.close()
-                break
-            except OSError:
-                if time.monotonic() >= deadline:
-                    raise RuntimeError("Timed out waiting for OpenOCD Tcl server")
-                time.sleep(0.1)
-
-        ocd = OpenOCDTcl()
-        injector = KeyboardInjector(ocd, base, verbose)
-
-        # Establish a known all-keys-released state.
-        injector.send_report()
-
-        print("Forwarding keyboard events. Press Ctrl-Alt-Esc or Ctrl-C to stop.")
-
-        # Track physical key state separately for the emergency chord.
-        physically_pressed = set()
-
-        for event in dev.read_loop():
-            if event.type != ecodes.EV_KEY:
-                continue
-
-            if event.value == 2:
-                continue
-
-            if event.value == 1:
-                physically_pressed.add(event.code)
-            else:
-                physically_pressed.discard(event.code)
-
-            ctrl_down = bool(physically_pressed & {ecodes.KEY_LEFTCTRL, ecodes.KEY_RIGHTCTRL})
-            alt_down = bool(physically_pressed & {ecodes.KEY_LEFTALT, ecodes.KEY_RIGHTALT})
-            esc_down = ecodes.KEY_ESC in physically_pressed
-
-            if ctrl_down and alt_down and esc_down:
-                print("\nEmergency exit: Ctrl-Alt-Esc.")
-                break
-
-            injector.handle_key(event.code, event.value)
+                        ctrl_down = bool(physically_pressed & {
+                            ecodes.KEY_LEFTCTRL, ecodes.KEY_RIGHTCTRL
+                        })
+                        alt_down = bool(physically_pressed & {
+                            ecodes.KEY_LEFTALT, ecodes.KEY_RIGHTALT
+                        })
+                        esc_down = ecodes.KEY_ESC in physically_pressed
+                        if ctrl_down and alt_down and esc_down:
+                            print("\nEmergency exit: Ctrl-Alt-Esc.")
+                            return
+                        keyboard.handle_key(event.code, event.value)
+                    else:
+                        mouse.handle_event(event)
 
     except KeyboardInterrupt:
         print("\nStopping.")
-
     finally:
-        # Release all keys before disconnecting from OpenOCD.
-        if injector is not None:
+        selector.close()
+        if keyboard is not None:
             try:
-                injector.release_all()
+                keyboard.release_all()
             except Exception as exc:
-                print(
-                    f"Warning: could not send final key-release report: {exc}",
-                    file=sys.stderr,
-                )
-
+                print(f"Warning: could not send final key-release report: {exc}", file=sys.stderr)
+        if mouse is not None:
+            try:
+                mouse.release_all()
+            except Exception as exc:
+                print(f"Warning: could not send final mouse-release report: {exc}", file=sys.stderr)
         if ocd is not None:
             ocd.close()
-
-        if dev is not None:
+        for dev in grabbed_devices:
+            try:
+                dev.ungrab()
+            except OSError as exc:
+                print(f"Warning: could not release device grab: {exc}", file=sys.stderr)
+        for _, dev in devices:
             dev.close()
-
-        # Stop the OpenOCD process started by this function.
         if openocd is not None and openocd.poll() is None:
             openocd.terminate()
             try:
@@ -355,7 +457,7 @@ def print_devices() -> None:
         try:
             dev = InputDevice(path)
             caps = dev.capabilities()
-            if ecodes.EV_KEY in caps:
+            if ecodes.EV_KEY in caps or ecodes.EV_REL in caps:
                 print(f"{path}: {dev.name}")
             dev.close()
         except OSError:
@@ -447,13 +549,21 @@ def parse_args():
 
     parser.add_argument(
         "-keyboard",
-        action="store_true",
-        help="Start OpenOCD and forward keyboard input.",
+        metavar="DEVICE",
+        help="Forward keyboard input from an evdev device, e.g. /dev/input/event7.",
     )
 
     parser.add_argument(
-        "-device",
-        help="evdev keyboard device, e.g. /dev/input/event7.",
+        "-mouse",
+        metavar="DEVICE",
+        help="Forward mouse input from an evdev device to usb_hid_1, e.g. /dev/input/event8.",
+    )
+
+    parser.add_argument(
+        "-mouse_base",
+        type=lambda s: int(s, 0),
+        default=DEFAULT_USB_HID_MOUSE_BASE,
+        help="USB-HID mouse peripheral base address (default: usb_hid_1).",
     )
 
     parser.add_argument(
@@ -472,7 +582,7 @@ def parse_args():
     parser.add_argument(
         "-verbose",
         action="store_true",
-        help="Print injected keyboard reports.",
+        help="Print injected keyboard and mouse reports.",
     )
 
     return parser.parse_args()
@@ -494,10 +604,6 @@ def main():
     if args.list:
         print_devices()
         return 0
-
-    if args.keyboard and not args.device:
-        print("Error: -keyboard requires -device.", file=sys.stderr)
-        return 1
 
     print("=== Target Control ===")
 
@@ -574,9 +680,12 @@ def main():
         print(f"Waiting for target status: {args.wait_for_status}")
         openocd_cmd_list += ["-c", f"set WAIT_FOR_STATUS {args.wait_for_status}"]
 
-    if args.keyboard:
-        print("Wait for keyboard app requested")
-        openocd_cmd_list += ["-c", "set KEYBOARD 1"]
+    if args.keyboard or args.mouse:
+        if args.keyboard:
+            print("Keyboard injection requested")
+        if args.mouse:
+            print("Mouse injection requested")
+        openocd_cmd_list += ["-c", "set SERVE 1"]
 
     # Execute early shell commands.
     if shell_cmd_lists_early:
@@ -597,12 +706,14 @@ def main():
 
         subprocess.run(["echo"] + openocd_cmd_list)
 
-        if args.keyboard:
+        if args.keyboard or args.mouse:
             try:
-                run_keyboard_mode(
+                run_input_mode(
                     openocd_cmd_list,
-                    args.device,
+                    args.keyboard,
+                    args.mouse,
                     args.base,
+                    args.mouse_base,
                     args.verbose,
                 )
             except (OSError, RuntimeError, ConnectionError, socket.timeout) as exc:

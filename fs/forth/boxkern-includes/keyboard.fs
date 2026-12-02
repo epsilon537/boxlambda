@@ -606,7 +606,7 @@ begin-module keyboard
   : keyb-keymap!
     [ 1 0 stack-checker ]
     #256 0 do ( keymap )
-      dup i 2 lshift + @ ( keymap keymap-row )
+      dup i 4* + @ ( keymap keymap-row )
       -1 = if ( keymap ) \ keymap tables ends with -1
         i keyb-internals :: keymap-#keys ! ( keymap )
         keyb-internals :: keymap ! ( )
@@ -641,7 +641,7 @@ begin-module keyboard
     dup .scancode c@ ( raw-event scancode )
     dup keyb-internals :: keymap-#keys >= if drop exit then ( raw-event scancode )
     over keyb-internals :: event>keymap-col ( raw-event scancode col )
-    swap 2 lshift + ( raw-event offset )
+    swap 4* + ( raw-event offset )
     keyb-internals :: keymap @ dup averts x-keymap-not-set + c@ ( raw-event mapped-key )
     over .key c! ( event )
     dup .flags dup c@ KEY-FLAG-MAPPED-EVENT or swap c! ( event )

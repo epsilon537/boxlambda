@@ -114,7 +114,7 @@ typechecker q-typecheck
     - 2 rshift ( queue depth )
     nip ( depth )
   else ( queue newest oldest )
-    rot queue-max-depth 1+ 2 lshift ( newest oldest qsize )
+    rot queue-max-depth 1+ 4* ( newest oldest qsize )
     - - 2 rshift ( depth )
   then
 ;

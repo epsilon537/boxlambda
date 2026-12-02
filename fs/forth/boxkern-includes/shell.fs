@@ -18,7 +18,7 @@
 : _---_if_not_set
   >r ( addr attrs R: bitnum )
   r@ 1<< and 0= if ( addr R: bitnum )
-    r@ 4 * + ( addr+offset R: bitnum )
+    r@ 4* + ( addr+offset R: bitnum )
     dup 3 '-' fill ( R: bitnum )
   then
   drop rdrop ( )

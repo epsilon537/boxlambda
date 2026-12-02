@@ -17,13 +17,14 @@ keyb-present @ 0= ?assert
 key-event-raw-hook @ variable key-event-prev-raw-hook
 0 variable key-event-raw-hook-test-fired
 
+( event -- )
 : key-event-raw-hook-test
   ." key-event-raw-hook >>>" cr
-  key-event-raw keyb-event. cr
-  key-event-raw .scancode c@ SCANCODE-P = ?assert
-  key-event-raw .modifiers c@ KEYMOD-LCTRL = ?assert
-  key-event-raw .upndown c@ 0= ?assert
-  key-event-raw .flags c@ 0= ?assert
+  dup keyb-event. cr
+  dup .scancode c@ SCANCODE-P = ?assert
+  dup .modifiers c@ KEYMOD-LCTRL = ?assert
+  dup .upndown c@ 0= ?assert
+  dup .flags c@ 0= ?assert
 
   1 key-event-raw-hook-test-fired +!
 

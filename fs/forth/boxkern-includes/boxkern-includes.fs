@@ -61,5 +61,6 @@ boxkern_include forth/boxkern-includes/gpio_regs.fs
 boxkern_include forth/boxkern-includes/reset_regs.fs
 boxkern_include forth/boxkern-includes/leds.fs
 boxkern_include forth/boxkern-includes/os-timer.fs
+boxkern_include forth/boxkern-includes/mouse.fs
 boxkern_include forth/boxkern-includes/keyboard.fs
 

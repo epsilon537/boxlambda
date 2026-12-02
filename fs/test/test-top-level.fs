@@ -3,6 +3,8 @@
 
 true include-verbose !
 
+include /test/test-mouse.fs
+quit
 include /test/test-keyboard.fs
 
 \ create VERA_TEST

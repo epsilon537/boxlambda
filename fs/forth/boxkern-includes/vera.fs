@@ -616,7 +616,7 @@ begin-module vera
       vec2.x
       1 dup rot \ 1 1 x
       and - \ 1-x&1
-      2 lshift ;
+      4* ;
 
     \ Calculate the byte pointer holding given position
     \ in 2bpp tile/bitmap of given width starting at
@@ -1960,7 +1960,7 @@ begin-module vera
   \ @return: 12-bit RGB triple.
   : line-capture-pxl@ ( x -- rgb ) 
     [ 1 1 stack-checker ]
-    4 * VERA_CAPTURE_RAM_BASE + @ $fff and ;
+    4* VERA_CAPTURE_RAM_BASE + @ $fff and ;
 
   \ --- Interrupt Subsystem ---
 
@@ -2035,7 +2035,7 @@ begin-module vera
     swap ( idx rgb )
     $fff and ( idx rgbmasked )
     swap ( rgbmasked idx )
-    4 * VERA_PALETTE_RAM_BASE + !
+    4* VERA_PALETTE_RAM_BASE + !
   ;
 
   end-module
