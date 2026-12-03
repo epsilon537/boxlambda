@@ -3,6 +3,8 @@
 
 begin-module SPIFLASH_REGS
 
+bitfield import
+
 $100000c0 constant BASE_ADDR
 
 

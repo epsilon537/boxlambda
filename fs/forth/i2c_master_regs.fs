@@ -3,6 +3,8 @@
 
 begin-module I2C_MASTER_REGS
 
+bitfield import
+
 $10000200 constant BASE_ADDR
 
 

@@ -1,6 +1,8 @@
 \ BoxLambda Forth
 \ USB HID Keyboard/Keypad Usage Page (0x07)
 
+begin-module scancodes
+
 \ Alphabetic keys
 #4 constant SCANCODE-A
 #5 constant SCANCODE-B
@@ -220,3 +222,6 @@
 #229 constant SCANCODE-RIGHTSHIFT
 #230 constant SCANCODE-RIGHTALT
 #231 constant SCANCODE-RIGHTGUI
+
+end-module
+

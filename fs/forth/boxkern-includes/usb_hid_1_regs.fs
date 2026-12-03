@@ -3,6 +3,8 @@
 
 begin-module USB_HID_1_REGS
 
+bitfield import
+
 $10000080 constant BASE_ADDR
 
 

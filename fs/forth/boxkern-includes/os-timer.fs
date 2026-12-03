@@ -1,6 +1,8 @@
 \ BoxLambda Forth
 \ OS Timer
 
+begin-module os-timer
+
 50000000 constant MTIMER_FREQ_HZ
 
 ( u -- ud )
@@ -56,4 +58,6 @@ OS-TICK-MS mtimer-msec-to-clocks 2constant OS-TICK-CLOCKS
   until
   2drop
 ;
+
+end-module
 

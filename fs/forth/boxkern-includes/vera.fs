@@ -39,7 +39,7 @@ begin-module vera
     \ required. This is handled separately in the tilesize@ Word.
     #2048 constant BLOCK-SZ-BYTES
     BLOCK-SZ-BYTES log2 constant LOG-BLK-SZ
-    VERA_VRAM_SIZE_BYTES LOG-BLK-SZ rshift constant #BLOCKS
+    memmap :: VERA_VRAM_SIZE_BYTES LOG-BLK-SZ rshift constant #BLOCKS
 
     create blocks_ #BLOCKS chars allot
 
@@ -122,7 +122,7 @@ begin-module vera
   ( -- )
   : vram-reset
     vram :: blocks_ vram :: #BLOCKS 0 fill
-    VERA_VRAM_BASE VERA_VRAM_SIZE_BYTES 0 fill 
+    memmap :: VERA_VRAM_BASE memmap :: VERA_VRAM_SIZE_BYTES 0 fill 
   ;
 
   \ Allocate memory in VRAM for a tilemap, tiledata, bitmap or sprites.
@@ -138,7 +138,7 @@ begin-module vera
     [ vram :: BLOCK-SZ-BYTES 1- ] literal + vram :: LOG-BLK-SZ rshift ( #blocks )
     vram :: find-alloc-blocks ( block-idx )
     \ Convert to address
-    vram :: LOG-BLK-SZ lshift VERA_VRAM_BASE +
+    vram :: LOG-BLK-SZ lshift memmap :: VERA_VRAM_BASE +
   ;
 
   \ Release VRAM allocated with vram-alloc.
@@ -146,13 +146,13 @@ begin-module vera
   : vram-free
     [ 1 0 stack-checker ]
     \ Convert addr to block-idx
-    VERA_VRAM_BASE - vram :: LOG-BLK-SZ rshift ( block-idx )
+    memmap :: VERA_VRAM_BASE - vram :: LOG-BLK-SZ rshift ( block-idx )
     vram :: free-block
   ;
 
   \ Return the VRAM base address.
   ( -- vram-base-addr )
-  : vram-base VERA_VRAM_BASE ;
+  : vram-base memmap :: VERA_VRAM_BASE ;
 
   \ Print VRAM usage.
   ( -- )
@@ -1207,13 +1207,13 @@ begin-module vera
     ( id -- addr )
     : id>ram
       [ 1 1 stack-checker ]
-      8 * VERA_SPRITE_RAM_BASE + ;
+      8 * memmap :: VERA_SPRITE_RAM_BASE + ;
 
     \ Calculate the sprite id from the given sprite attribute RAM address.
     ( addr -- id )
     : ram>id
       [ 1 1 stack-checker ]
-      VERA_SPRITE_RAM_BASE - 8 / ;
+      memmap :: VERA_SPRITE_RAM_BASE - 8 / ;
 
     : init ( sprite-idx sprite -- )
       [ 2 0 stack-checker ]
@@ -1273,7 +1273,7 @@ begin-module vera
     ( addr sprite -- )
     : addr!
       [ 2 0 stack-checker ]
-      swap VERA_VRAM_BASE - 5 rshift ( sprite addr )
+      swap memmap :: VERA_VRAM_BASE - 5 rshift ( sprite addr )
       swap .attr-addr VERA_SPRITE_ATTR_REGS :: MODEADDR_ADDR!
     ;
 
@@ -1421,7 +1421,7 @@ begin-module vera
     [ 1 1 stack-checker ]
     sprite :: typecheck
     sprite :: .attr-addr VERA_SPRITE_ATTR_REGS :: MODEADDR_ADDR@ 
-    5 lshift VERA_VRAM_BASE +
+    5 lshift memmap :: VERA_VRAM_BASE +
   ;
 
   \ Returns the sprite's id.
@@ -1553,7 +1553,7 @@ begin-module vera
     \ ( addr layer-id -- )
     : tilemap-base!
       [ 2 0 stack-checker ]
-      swap VERA_VRAM_BASE - 9 rshift ( layer-id vram-base )
+      swap memmap :: VERA_VRAM_BASE - 9 rshift ( layer-id vram-base )
       swap if VERA_REGS :: L1_MAPBASE! else VERA_REGS :: L0_MAPBASE! then
     ;
 
@@ -1630,7 +1630,7 @@ begin-module vera
     ( addr layer-id -- )
     : tile-base!
       [ 2 0 stack-checker ]
-      swap VERA_VRAM_BASE - 11 rshift ( layer-id addr )
+      swap memmap :: VERA_VRAM_BASE - 11 rshift ( layer-id addr )
       swap if VERA_REGS :: L1_TILEBASE_TILE_BASEADDR! else VERA_REGS :: L0_TILEBASE_TILE_BASEADDR! then
     ;
 
@@ -1768,7 +1768,7 @@ begin-module vera
     layer :: typecheck
     layer :: .id c@
     if VERA_REGS :: L1_MAPBASE@ else VERA_REGS :: L0_MAPBASE@ then
-    9 lshift VERA_VRAM_BASE +
+    9 lshift memmap :: VERA_VRAM_BASE +
   ;
 
   \ Returns the layer's tilemap width.
@@ -1909,7 +1909,7 @@ begin-module vera
     layer :: typecheck
     layer :: .id c@
     if VERA_REGS :: L1_TILEBASE_TILE_BASEADDR@ else VERA_REGS :: L0_TILEBASE_TILE_BASEADDR@ then
-    11 lshift VERA_VRAM_BASE +
+    11 lshift memmap :: VERA_VRAM_BASE +
   ;
 
   \ Returns sheet object used by this layer
@@ -1968,7 +1968,7 @@ begin-module vera
   \ @return: 12-bit RGB triple.
   : line-capture-pxl@ ( x -- rgb ) 
     [ 1 1 stack-checker ]
-    4* VERA_CAPTURE_RAM_BASE + @ $fff and ;
+    4* memmap :: VERA_CAPTURE_RAM_BASE + @ $fff and ;
 
   \ --- Interrupt Subsystem ---
 
@@ -2043,7 +2043,7 @@ begin-module vera
     swap ( idx rgb )
     $fff and ( idx rgbmasked )
     swap ( rgbmasked idx )
-    4* VERA_PALETTE_RAM_BASE + !
+    4* memmap :: VERA_PALETTE_RAM_BASE + !
   ;
 
   end-module
@@ -2261,7 +2261,7 @@ begin-module vera
   \ Reset the sprite attribute RAM and reset sprite bank to 0.
   ( -- )
   : sprite-reset
-    VERA_SPRITE_RAM_BASE #SPRITES 8 * 0 fill 
+    memmap :: VERA_SPRITE_RAM_BASE #SPRITES 8 * 0 fill 
     0 sprite-bank!
   ;
 

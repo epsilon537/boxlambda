@@ -1,3 +1,5 @@
+begin-module ascii
+
 $00 constant ASCII-NUL
 $01 constant ASCII-SOH
 $02 constant ASCII-STX
@@ -158,4 +160,6 @@ $A0 constant KEY-PRTSCRN
 $A1 constant KEY-SCROLL-LOCK
 $A2 constant KEY-PAUSE
 $A3 constant KEY-MENU
+
+end-module
 

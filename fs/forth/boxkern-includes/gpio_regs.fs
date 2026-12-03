@@ -3,6 +3,8 @@
 
 begin-module GPIO_REGS
 
+bitfield import
+
 $10000100 constant BASE_ADDR
 
 

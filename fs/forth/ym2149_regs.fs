@@ -3,6 +3,8 @@
 
 begin-module YM2149_REGS
 
+bitfield import
+
 $10001000 constant BASE_ADDR
 
 

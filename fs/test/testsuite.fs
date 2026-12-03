@@ -183,40 +183,40 @@ T{ 1S 1S XOR -> 0S }T
 \ ------------------------------------------------------------------------
 TESTING QUEUE OBJECTS
 
-T{ 4 queue-create testq -> }T
-T{ testq queue-max-depth -> 3 }T
-T{ testq queue-depth -> 0 }T
-T{ testq queue-#free -> 3 }T
+T{ 4 queue :: queue-create testq -> }T
+T{ testq queue :: queue-max-depth -> 3 }T
+T{ testq queue :: queue-depth -> 0 }T
+T{ testq queue :: queue-#free -> 3 }T
 
-T{ 1 testq queue-push -> }T
-T{ testq queue-max-depth -> 3 }T
-T{ testq queue-depth -> 1 }T
-T{ testq queue-#free -> 2 }T
+T{ 1 testq queue :: queue-push -> }T
+T{ testq queue :: queue-max-depth -> 3 }T
+T{ testq queue :: queue-depth -> 1 }T
+T{ testq queue :: queue-#free -> 2 }T
 
-2 testq queue-push
-3 testq queue-push
-[: 4 testq queue-push ;] try ' x-queue-obj-overflow = ?assert
-T{ testq queue-max-depth -> 3 }T
-T{ testq queue-depth -> 3 }T
-T{ testq queue-#free -> 0 }T
+2 testq queue :: queue-push
+3 testq queue :: queue-push
+[: 4 testq queue :: queue-push ;] try queue ::' x-queue-obj-overflow = ?assert
+T{ testq queue :: queue-max-depth -> 3 }T
+T{ testq queue :: queue-depth -> 3 }T
+T{ testq queue :: queue-#free -> 0 }T
 
-T{ testq queue-pop -> 1 }T
-T{ testq queue-pop -> 2 }T
-T{ testq queue-pop -> 3 }T
-[: testq queue-pop ;] try ' x-queue-obj-underflow = ?assert
-T{ testq queue-max-depth -> 3 }T
-T{ testq queue-depth -> 0 }T
-T{ testq queue-#free -> 3 }T
+T{ testq queue :: queue-pop -> 1 }T
+T{ testq queue :: queue-pop -> 2 }T
+T{ testq queue :: queue-pop -> 3 }T
+[: testq queue :: queue-pop ;] try queue ::' x-queue-obj-underflow = ?assert
+T{ testq queue :: queue-max-depth -> 3 }T
+T{ testq queue :: queue-depth -> 0 }T
+T{ testq queue :: queue-#free -> 3 }T
 
 
-1 testq queue-push
-2 testq queue-push
-3 testq queue-push
+1 testq queue :: queue-push
+2 testq queue :: queue-push
+3 testq queue :: queue-push
 
-T{ testq queue-reset -> }T
-T{ testq queue-max-depth -> 3 }T
-T{ testq queue-depth -> 0 }T
-T{ testq queue-#free -> 3 }T
+T{ testq queue :: queue-reset -> }T
+T{ testq queue :: queue-max-depth -> 3 }T
+T{ testq queue :: queue-depth -> 0 }T
+T{ testq queue :: queue-#free -> 3 }T
 
 \ ------------------------------------------------------------------------
 TESTING STACK OBJECTS
@@ -478,10 +478,10 @@ T{ #79 4/ -> #19 }T
 variable treg
 $deadbeef treg !
 
-treg $ff00 8 bitfield@ tregb1@
-treg $ff00 8 bitfield! tregb1!
-treg $ff0000 #16 bitfield@ tregb2@
-treg $ff0000 #16 bitfield! tregb2!
+treg $ff00 8 bitfield :: bitfield@ tregb1@
+treg $ff00 8 bitfield :: bitfield! tregb1!
+treg $ff0000 #16 bitfield :: bitfield@ tregb2@
+treg $ff0000 #16 bitfield :: bitfield! tregb2!
 
 T{ tregb1@ -> $be }T
 T{ tregb2@ -> $ad }T
@@ -493,10 +493,10 @@ T{ treg @ -> $de4554ef }T
 
 $deadbeef treg !
 
-$f000 #12 bitfield16@ n3@
-$000f #0  bitfield16@ n0@
-$f000 #12 bitfield16! n3!
-$000f #0  bitfield16! n0!
+$f000 #12 bitfield :: bitfield16@ n3@
+$000f #0  bitfield :: bitfield16@ n0@
+$f000 #12 bitfield :: bitfield16! n3!
+$000f #0  bitfield :: bitfield16! n0!
 
 T{ treg n3@ -> $b }T
 T{ treg n0@ -> $f }T
@@ -586,17 +586,17 @@ vram-reset
 
 \ --- Single block allocation -----------------------------------------------
 
-T{ 1 vram-alloc -> VERA_VRAM_BASE }T
+T{ 1 vram-alloc -> memmap :: VERA_VRAM_BASE }T
 
-VERA_VRAM_BASE vram-free
+memmap :: VERA_VRAM_BASE vram-free
 
 \ --- Allocation rounds up ---------------------------------------------------
 
-T{ BLOCK-SZ-BYTES vram-alloc -> VERA_VRAM_BASE }T
-VERA_VRAM_BASE vram-free
+T{ BLOCK-SZ-BYTES vram-alloc -> memmap :: VERA_VRAM_BASE }T
+memmap :: VERA_VRAM_BASE vram-free
 
-T{ BLOCK-SZ-BYTES 1+ vram-alloc -> VERA_VRAM_BASE }T
-VERA_VRAM_BASE vram-free
+T{ BLOCK-SZ-BYTES 1+ vram-alloc -> memmap :: VERA_VRAM_BASE }T
+memmap :: VERA_VRAM_BASE vram-free
 
 \ --- Consecutive allocations ------------------------------------------------
 
@@ -604,9 +604,9 @@ VERA_VRAM_BASE vram-free
 1 vram-alloc constant a2
 1 vram-alloc constant a3
 
-T{ a1 -> VERA_VRAM_BASE }T
-T{ a2 -> VERA_VRAM_BASE BLOCK-SZ-BYTES + }T
-T{ a3 -> VERA_VRAM_BASE BLOCK-SZ-BYTES 2* + }T
+T{ a1 -> memmap :: VERA_VRAM_BASE }T
+T{ a2 -> memmap :: VERA_VRAM_BASE BLOCK-SZ-BYTES + }T
+T{ a3 -> memmap :: VERA_VRAM_BASE BLOCK-SZ-BYTES 2* + }T
 
 a1 vram-free
 a2 vram-free
@@ -627,9 +627,9 @@ b1 vram-free
 \ --- Multi-block allocation -------------------------------------------------
 
 T{ BLOCK-SZ-BYTES 3 * vram-alloc
-   -> VERA_VRAM_BASE }T
+   -> memmap :: VERA_VRAM_BASE }T
 
-VERA_VRAM_BASE vram-free
+memmap :: VERA_VRAM_BASE vram-free
 
 \ --- Hole is too small ------------------------------------------------------
 
@@ -641,17 +641,17 @@ c2 vram-free
 
 \ Two-block allocation should skip the one-block hole.
 T{ BLOCK-SZ-BYTES 2 * vram-alloc
-   -> VERA_VRAM_BASE BLOCK-SZ-BYTES 3 * + }T
+   -> memmap :: VERA_VRAM_BASE BLOCK-SZ-BYTES 3 * + }T
 
 c1 vram-free
 c3 vram-free
-VERA_VRAM_BASE BLOCK-SZ-BYTES 3 * + vram-free
+memmap :: VERA_VRAM_BASE BLOCK-SZ-BYTES 3 * + vram-free
 
 \ --- Allocate entire VRAM ---------------------------------------------------
 
-T{ VERA_VRAM_SIZE_BYTES vram-alloc -> VERA_VRAM_BASE }T
+T{ memmap :: VERA_VRAM_SIZE_BYTES vram-alloc -> memmap :: VERA_VRAM_BASE }T
 
-VERA_VRAM_BASE vram-free
+memmap :: VERA_VRAM_BASE vram-free
 
 \ --- Immediate utility words --------------------------------------------
 $1234 immediate-constant tst-imm-const
@@ -3833,19 +3833,19 @@ variable prev-os-timer-hook
 irqmode? 0= ?assert
 
 \ Test if os-timer-hook gets invoked
-hook-os-timer @ prev-os-timer-hook !
-' os-timer-hook-test hook-os-timer !
+os-timer :: hook-os-timer @ prev-os-timer-hook !
+' os-timer-hook-test os-timer :: hook-os-timer !
 
-1000 sleep
+1000 os-timer :: sleep
 
 os-timer-test-hook-counter @ #10 > ?assert
 
 \ Restore original hook
-prev-os-timer-hook @ hook-os-timer !
+prev-os-timer-hook @ os-timer :: hook-os-timer !
 
 0 os-timer-test-hook-counter !
 
-1000 sleep
+1000 os-timer :: sleep
 
 \ Should no longer increment.
 os-timer-test-hook-counter @ 0= ?assert

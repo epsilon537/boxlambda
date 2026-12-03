@@ -89,7 +89,7 @@ begin-module keyboard
 
   begin-module keyb-internals
 
-    hook-os-timer @ variable prev-hook-timer
+    os-timer :: hook-os-timer @ variable prev-hook-timer
     0 variable detect-ticks
     0 variable report-count
 
@@ -106,7 +106,7 @@ begin-module keyboard
         drop 0 ( ticks)
         report-count @ 0> ( ticks f )
         dup keyb-present ! ( ticks f )
-        dup led-keyboard-detect! 0= ( ticks f )
+        dup led :: led-keyboard-detect! 0= ( ticks f )
         keyb-sw-test-mode? not and ( ticks f )
         \ Reset the core if keyboard is no longer present to allow re-detect/re-enumeration.
         if RESET_REGS :: CONTROL_CTRL_USB_RESET RESET_REGS :: CONTROL_CTRL! then ( ticks )
@@ -121,7 +121,7 @@ begin-module keyboard
     0 variable new-keymods \ The current KEY_MODS register value. Left/right folded.
 
     \ The keyboard queue with space for 32 events.
-    32 queue-create keyb-q
+    32 queue :: queue-create keyb-q
 
     \ Read keymods register.
     ( -- keymods )
@@ -158,7 +158,7 @@ begin-module keyboard
   : keyb-q-hook
     [ 1 0 stack-checker ]
     \ Pick up all 4 bytes at once.
-    .scancode @ keyb-internals :: keyb-q queue-push
+    .scancode @ keyb-internals :: keyb-q queue :: queue-push
   ;
 
   \ Interrupt-level key event hook. Can be used for 'on-key' type
@@ -169,10 +169,10 @@ begin-module keyboard
   keyb-internals continue-module
 
     \ The scancode of the caps-lock key ( 0 for none )
-    SCANCODE-CAPSLOCK variable caps-lock-key
+    scancodes :: SCANCODE-CAPSLOCK variable caps-lock-key
 
     \ The scancode of the num-lock key ( 0 for none )
-    SCANCODE-NUMLOCK variable num-lock-key
+    scancodes :: SCANCODE-NUMLOCK variable num-lock-key
 
     \ Follows the .flags bit definitions for num-lock and caps-lock
     0 variable locked-flags
@@ -268,7 +268,7 @@ begin-module keyboard
       \ caps-lock/num-lock key events are handed here. They are not reported.
       dup handle-lock-key if drop exit then ( key )
       \ if queue almost full, erase the keypress. Don't report.
-      keyb-q queue-#free 8 < if ( key )
+      keyb-q queue :: queue-#free 8 < if ( key )
         0 new-keypress i + c! ( )
         drop exit
       then
@@ -405,7 +405,7 @@ begin-module keyboard
     : report-repeat-keypress
     [ 1 0 stack-checker ]
       dup no-repeat-keys @ find-byte-in-word ( key f ) \ only repeat keys
-      keyb-q queue-#free 8 < or ( key f ) \ and only if queue not full
+      keyb-q queue :: queue-#free 8 < or ( key f ) \ and only if queue not full
       if drop exit then ( key )
       false locked-flags @ KEY-FLAG-REPEAT or ( key upndow flags ) \ report-key-event params
       report-key-event ( )
@@ -460,8 +460,8 @@ begin-module keyboard
     : keypad-num?
       [ 1 1 stack-checker ]
       .scancode c@ ( scancode )
-      dup SCANCODE-KEYPAD-1 >= ( scancode f )
-      swap SCANCODE-KEYPAD-DOT <= ( f f )
+      dup scancodes :: SCANCODE-KEYPAD-1 >= ( scancode f )
+      swap scancodes :: SCANCODE-KEYPAD-DOT <= ( f f )
       and
     ;
 
@@ -538,7 +538,7 @@ begin-module keyboard
     1 USB_HID_0_REGS :: ISR_USB_REPORT!
     1 USB_HID_0_REGS :: IEN_USB_REPORT!
     mie irq-id-usb-hid-0 1<< or mie!
-    keyb-internals ::['] keyb-os-tick hook-os-timer !
+    keyb-internals ::['] keyb-os-tick os-timer :: hook-os-timer !
   ;
 
   \ Stop the keyboard driver
@@ -547,37 +547,37 @@ begin-module keyboard
     [ 0 0 stack-checker ]
     0 USB_HID_0_REGS :: IEN_USB_REPORT!
     mie irq-id-usb-hid-0 1<< bic mie!
-    keyb-internals ::['] prev-hook-timer hook-os-timer !
+    keyb-internals ::['] prev-hook-timer os-timer :: hook-os-timer !
   ;
 
   \ Reset the keyboard queue.
   ( -- )
   : keyb-reset
     [ 0 0 stack-checker ]
-    keyb-internals :: keyb-q queue-reset
+    keyb-internals :: keyb-q queue :: queue-reset
   ;
 
   \ Returns true if the keyboard queue overflowed.
   ( -- f )
   : keyb-overflow?
     [ 0 1 stack-checker ]
-    keyb-internals :: keyb-q queue-#free 8 <
+    keyb-internals :: keyb-q queue :: queue-#free 8 <
   ;
 
   \ Retuns number of events currently in the keyboard queue.
   ( -- n )
   : keyb-#events-pending
     [ 0 1 stack-checker ]
-    keyb-internals :: keyb-q queue-depth
+    keyb-internals :: keyb-q queue :: queue-depth
   ;
 
   \ Non-blocking polling for raw (non-mapped) keyboard events.
   ( -- event|0 )
   : keyb-poll-raw-event
     [ 0 1 stack-checker ]
-    keyb-internals :: keyb-q queue-depth 0> if ( )
+    keyb-internals :: keyb-q queue :: queue-depth 0> if ( )
       critical{
-        keyb-internals :: keyb-q queue-pop ( event-val )
+        keyb-internals :: keyb-q queue :: queue-pop ( event-val )
       }critical
       \ store all 4 bytes at once.
       keyb-internals :: keyb-poll-latest-event .scancode ! ( )
@@ -687,7 +687,7 @@ begin-module keyboard
     : test
       begin
         keyb-get-keydown-event ( event )
-        dup .scancode c@ SCANCODE-ESCAPE = if ( event )
+        dup .scancode c@ scancodes :: SCANCODE-ESCAPE = if ( event )
           drop exit ( )
         then ( event )
         .key c@ emit ( )

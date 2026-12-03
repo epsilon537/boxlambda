@@ -3,6 +3,8 @@
 
 begin-module RESET_REGS
 
+bitfield import
+
 $100000d0 constant BASE_ADDR
 
 

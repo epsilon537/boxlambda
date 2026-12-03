@@ -3,6 +3,8 @@
 
 begin-module UART_REGS
 
+bitfield import
+
 $10010000 constant BASE_ADDR
 
 

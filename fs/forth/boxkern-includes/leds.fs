@@ -1,6 +1,8 @@
 \ BoxLambda Forth
 \ LED driver
 
+begin-module led
+
 \ Create a led setter Word. The given mask value specifies the GPIO bit to use.
 : led! ( mask "name" -- )
   create
@@ -36,4 +38,6 @@
 2 led@ led-5@
 4 led@ led-6@
 8 led@ led-7@
+
+end-module
 

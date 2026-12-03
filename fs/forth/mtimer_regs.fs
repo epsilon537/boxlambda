@@ -3,6 +3,8 @@
 
 begin-module MTIMER_REGS
 
+bitfield import
+
 $10020000 constant BASE_ADDR
 
 

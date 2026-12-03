@@ -4,18 +4,17 @@
 
 0 mie!
 eint
-os-timer-start
+os-timer :: os-timer-start
 
-keyboard import
-keyb-start
+keyboard :: keyb-start
 
 ." Loading keymap... "
+ascii import
 include /forth/keymap-azerty-be.fs
 \ include /forth/keymap-qwerty-us.fs
 ." Done." cr
 
-mouse import
-mouse-start
+mouse :: mouse-start
 
 vera import
 vera-init

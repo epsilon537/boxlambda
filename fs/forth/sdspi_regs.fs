@@ -3,6 +3,8 @@
 
 begin-module SDSPI_REGS
 
+bitfield import
+
 $10000020 constant BASE_ADDR
 
 

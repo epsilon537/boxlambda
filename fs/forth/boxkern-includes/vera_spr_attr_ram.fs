@@ -3,6 +3,8 @@
 
 begin-module VERA_SPRITE_ATTR_REGS
 
+bitfield import
+
 
 \ -- Mask Offset
 $fff #0 bitfield16@ MODEADDR_ADDR@

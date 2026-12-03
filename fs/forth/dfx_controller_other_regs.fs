@@ -3,6 +3,8 @@
 
 begin-module DFX_REGS
 
+bitfield import
+
 $10000400 constant BASE_ADDR
 
 

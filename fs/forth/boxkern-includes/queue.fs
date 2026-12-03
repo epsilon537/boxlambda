@@ -2,6 +2,8 @@
 \
 \ Simple queue object with cell-size elements.
 
+begin-module queue
+
 : x-queue-obj-overflow ( -- ) ." queue object overflow" cr ;
 : x-queue-obj-underflow ( -- ) ." queue object underflow" cr ;
 
@@ -138,4 +140,6 @@ typechecker q-typecheck
   dup .queue-base over .queue-newest !
   drop
 ;
+
+end-module
 

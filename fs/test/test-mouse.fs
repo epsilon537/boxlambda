@@ -1,6 +1,8 @@
 \ BoxLambda Forth
 \ Mouse test suite.
 
+mouse import
+
 \ Start with clean slate
 depth 0= ?assert
 

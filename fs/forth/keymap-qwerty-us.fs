@@ -117,7 +117,5 @@ create KEYMAP-US
 \ The keymap table must end with $ff-ff-ff-ff
  $ff c, $ff c, $ff c, $ff c,
 
-KEYMAP-US keyb-keymap! \ Install the keymap
-SCANCODE-CAPSLOCK keyb-caps-lock-key! \ Set the caps-lock key
-SCANCODE-NUMLOCK keyb-num-lock-key! \ Set the num-lock key
+KEYMAP-US keyboard :: keyb-keymap! \ Install the keymap
 

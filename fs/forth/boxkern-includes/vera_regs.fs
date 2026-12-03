@@ -3,6 +3,8 @@
 
 begin-module VERA_REGS
 
+bitfield import
+
 $12000000 constant BASE_ADDR
 
 

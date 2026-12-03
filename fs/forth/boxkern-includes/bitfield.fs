@@ -1,6 +1,8 @@
 \ BoxLambda Forth
 \ Register bitfield accessors
 
+begin-module bitfield
+
 : bitfield@ ( address mask offset "name" -- )
     create
         \ compile-time: store the parameters into the dictionary body
@@ -57,4 +59,6 @@
         rot bic                                ( vshiftedmasked regvalmasked R: addr )
         or r> h!                                  ( )
 ;
+
+end-module
 

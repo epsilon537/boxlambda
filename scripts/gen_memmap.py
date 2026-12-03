@@ -112,14 +112,21 @@ def generate_c_header(entries, resolved):
 
 
 def generate_forth_file(entries, resolved):
-    lines = ["\\ Automatically generated from master definition. Do not edit.", ""]
+    lines = [
+        "\\ Automatically generated from master definition. Do not edit.",
+        "",
+        "begin-module memmap",
+        "",
+    ]
     for item in entries:
         name = item["name"]
         val = resolved[name]
         fs_val = format_forth(name, val)
         comment = f" \\ {item['comment']}" if "comment" in item else ""
-        lines.append(f"{fs_val:<16} constant {name}{comment}")
+        lines.append(f"  {fs_val:<16} constant {name}{comment}")
 
+    lines.append("")
+    lines.append("end-module")
     lines.append("")
     return "\n".join(lines)
 

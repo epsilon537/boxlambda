@@ -13,7 +13,7 @@ s" ram:/boxkern-forth.img" fastboot-path str>path ( ) \ Convert to C string
   s" rm ram:/forth/boxkern-includes/*" evaluate
   here fastboot-path forth-save-state ( )
   compileto-restore
-  $00000001 SDRAM_BASE ! \ Indicate to host that compilation is complete
+  $00000001 memmap :: SDRAM_BASE ! \ Indicate to host that compilation is complete
   ." Boxkern Forth compilation complete." cr
 ;
 

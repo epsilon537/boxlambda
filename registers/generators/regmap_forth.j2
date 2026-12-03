@@ -31,6 +31,8 @@ _{{ bf.name.upper() }}
 
 begin-module {{ module_name() }}_REGS
 
+bitfield import
+
 {{ "$%x" % config['base_address'] }} constant BASE_ADDR
 
   {% for reg in rmap %}
@@ -59,6 +61,8 @@ BASE_ADDR {{ "$%x" % (reg.address) }} + constant {{ reg.name.upper() }}_ADDR
 \ --- 16-bit value bitfield accessors
 
 begin-module {{ module_name() }}_REGS
+
+bitfield import
 
   {% for reg in rmap %}
 
