@@ -9,7 +9,7 @@ true mouse-sw-test-mode
 mouse-sw-test-mode? ?assert
 
 \ Start with all at 0.
-0 USB_HID_1_MOUSE_ADDR !
+0 USB_HID_1_REGS :: MOUSE_ADDR !
 
 \ Verify we can hook into mouse-event-hook
 
@@ -27,9 +27,9 @@ create mouse-test-event mouse-event-struct allot
 
 ' mouse-event-test mouse-event-hook !
 
-USB_HID_1_STATUS_USB_TYP_MOUSE USB_HID_1_STATUS_USB_TYP!
+USB_HID_1_REGS :: STATUS_USB_TYP_MOUSE USB_HID_1_REGS :: STATUS_USB_TYP!
 
-10 USB_HID_1_MOUSE_DY!
+10 USB_HID_1_REGS :: MOUSE_DY!
 
 mouse-event-fired @ ?assert
 0 mouse-event-fired !
@@ -42,8 +42,8 @@ mouse-test-event .btnleft c@ 0 = ?assert
 mouse-test-event .btnright c@ 0 = ?assert
 mouse-test-event .btnmiddle c@ 0 = ?assert
 
-0 USB_HID_1_MOUSE_DY!
-10 USB_HID_1_MOUSE_DX!
+0 USB_HID_1_REGS :: MOUSE_DY!
+10 USB_HID_1_REGS :: MOUSE_DX!
 
 mouse-event-fired @ ?assert
 0 mouse-event-fired !
@@ -56,11 +56,11 @@ mouse-test-event .btnleft c@ 0 = ?assert
 mouse-test-event .btnright c@ 0 = ?assert
 mouse-test-event .btnmiddle c@ 0 = ?assert
 
-0 USB_HID_1_MOUSE_DY!
-0 USB_HID_1_MOUSE_DX!
-1 USB_HID_1_MOUSE_BTN_LEFT!
-1 USB_HID_1_MOUSE_BTN_RIGHT!
-1 USB_HID_1_MOUSE_BTN_MIDDLE!
+0 USB_HID_1_REGS :: MOUSE_DY!
+0 USB_HID_1_REGS :: MOUSE_DX!
+1 USB_HID_1_REGS :: MOUSE_BTN_LEFT!
+1 USB_HID_1_REGS :: MOUSE_BTN_RIGHT!
+1 USB_HID_1_REGS :: MOUSE_BTN_MIDDLE!
 
 mouse-event-fired @ ?assert
 0 mouse-event-fired !

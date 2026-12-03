@@ -1183,10 +1183,10 @@ begin-module vera
 
   \ -- Sprites.
 
-  VERA_SPRITE_ATTR_FLAGS_ZDEPTH_DIS constant SPR-DIS \ Sprite disabled.
-  VERA_SPRITE_ATTR_FLAGS_ZDEPTH_BG_L0 constant SPR-BG-L0 \ Between background and L0.
-  VERA_SPRITE_ATTR_FLAGS_ZDEPTH_L0_L1 constant SPR-L0-L1 \ Between L0 and L1.
-  VERA_SPRITE_ATTR_FLAGS_ZDEPTH_L1 constant SPR-L1 \ In front of L1.
+  VERA_SPRITE_ATTR_REGS :: FLAGS_ZDEPTH_DIS constant SPR-DIS \ Sprite disabled.
+  VERA_SPRITE_ATTR_REGS :: FLAGS_ZDEPTH_BG_L0 constant SPR-BG-L0 \ Between background and L0.
+  VERA_SPRITE_ATTR_REGS :: FLAGS_ZDEPTH_L0_L1 constant SPR-L0-L1 \ Between L0 and L1.
+  VERA_SPRITE_ATTR_REGS :: FLAGS_ZDEPTH_L1 constant SPR-L1 \ In front of L1.
 
   \ --- Sprite internal Words.
   begin-module sprite
@@ -1246,7 +1246,7 @@ begin-module vera
       [ 2 0 stack-checker ]
       xassert{ over spritesize-is-valid? }xassert
       swap sizeenc 
-      swap .attr-flags VERA_SPRITE_ATTR_FLAGS_WIDTH! 
+      swap .attr-flags VERA_SPRITE_ATTR_REGS :: FLAGS_WIDTH! 
     ;
 
     \ Set the sprite height
@@ -1254,7 +1254,7 @@ begin-module vera
     : height!
       [ 2 0 stack-checker ]
       xassert{ over spritesize-is-valid? }xassert
-      swap sizeenc swap .attr-flags VERA_SPRITE_ATTR_FLAGS_HEIGHT! 
+      swap sizeenc swap .attr-flags VERA_SPRITE_ATTR_REGS :: FLAGS_HEIGHT! 
     ;
 
     \ Returns true is the given bits-per-pixel value is valid for sprites.
@@ -1266,7 +1266,7 @@ begin-module vera
     : bpp! 
       [ 2 0 stack-checker ]
       xassert{ over bpp-is-valid? }xassert
-      swap 8 = swap .attr-addr VERA_SPRITE_ATTR_MODEADDR_MODE! 
+      swap 8 = swap .attr-addr VERA_SPRITE_ATTR_REGS :: MODEADDR_MODE! 
     ;
 
     \ Set the sprite's VRAM address
@@ -1274,7 +1274,7 @@ begin-module vera
     : addr!
       [ 2 0 stack-checker ]
       swap VERA_VRAM_BASE - 5 rshift ( sprite addr )
-      swap .attr-addr VERA_SPRITE_ATTR_MODEADDR_ADDR!
+      swap .attr-addr VERA_SPRITE_ATTR_REGS :: MODEADDR_ADDR!
     ;
 
     \ Check if given position is within the boundaries
@@ -1325,7 +1325,7 @@ begin-module vera
       : flip 
         [ 1 0 stack-checker ]
         xassert{ dup (flip-is-valid?) }xassert
-        spr @ .attr-flags VERA_SPRITE_ATTR_FLAGS_FLIP! ;
+        spr @ .attr-flags VERA_SPRITE_ATTR_REGS :: FLAGS_FLIP! ;
 
       : (zdepth-is-valid?) l{ SPR-DIS , SPR-BG-L0 , SPR-L0-L1 , SPR-L1 }l find-in 0<> ;
 
@@ -1334,18 +1334,18 @@ begin-module vera
       : z
         [ 1 0 stack-checker ]
         xassert{ dup (zdepth-is-valid?) }xassert
-        spr @ .attr-flags VERA_SPRITE_ATTR_FLAGS_ZDEPTH! ;
+        spr @ .attr-flags VERA_SPRITE_ATTR_REGS :: FLAGS_ZDEPTH! ;
 
       \ Set the sprite collision mask.
       ( colmask -- )
         [ 1 0 stack-checker ]
-      : colmask spr @ .attr-flags VERA_SPRITE_ATTR_FLAGS_COLMASK! ;
+      : colmask spr @ .attr-flags VERA_SPRITE_ATTR_REGS :: FLAGS_COLMASK! ;
 
       \ Set the sprite palette group.
       \ ( pal-group -- )
       : pal-group
         [ 1 0 stack-checker ]
-        spr @ .attr-flags VERA_SPRITE_ATTR_FLAGS_PALOFFSET! ;
+        spr @ .attr-flags VERA_SPRITE_ATTR_REGS :: FLAGS_PALOFFSET! ;
 
       \ Set the tile index to be used by the sprite object. The tile index combined with the sheet object (:sheet below)
       \ identify the sprite pixel data.
@@ -1420,7 +1420,7 @@ begin-module vera
   : spr-addr@ 
     [ 1 1 stack-checker ]
     sprite :: typecheck
-    sprite :: .attr-addr VERA_SPRITE_ATTR_MODEADDR_ADDR@ 
+    sprite :: .attr-addr VERA_SPRITE_ATTR_REGS :: MODEADDR_ADDR@ 
     5 lshift VERA_VRAM_BASE +
   ;
 
@@ -1443,49 +1443,49 @@ begin-module vera
   : spr-width@ 
     [ 1 1 stack-checker ]
     sprite :: typecheck
-    sprite :: .attr-flags VERA_SPRITE_ATTR_FLAGS_WIDTH@ sprite :: sizedec ;
+    sprite :: .attr-flags VERA_SPRITE_ATTR_REGS :: FLAGS_WIDTH@ sprite :: sizedec ;
 
   \ Reutrns the sprite's height.
   \ ( sprite -- height )
   : spr-height@
     [ 1 1 stack-checker ]
     sprite :: typecheck
-    sprite :: .attr-flags VERA_SPRITE_ATTR_FLAGS_HEIGHT@ sprite :: sizedec ;
+    sprite :: .attr-flags VERA_SPRITE_ATTR_REGS :: FLAGS_HEIGHT@ sprite :: sizedec ;
 
   \ Returns the sprite's flip value: VFLIP, HFLIP, or VFLIP_HFLIP
   \ ( sprite -- flip )
   : spr-flip@ 
     [ 1 1 stack-checker ]
     sprite :: typecheck
-    sprite :: .attr-flags VERA_SPRITE_ATTR_FLAGS_FLIP@ ;
+    sprite :: .attr-flags VERA_SPRITE_ATTR_REGS :: FLAGS_FLIP@ ;
 
   \ Returns the sprite's z-depth: SPR-DIS, SPR-BG-L0, SPR-L0-L1, SPR-L1.
   \ ( sprite -- zdepth )
   : spr-z@ 
     [ 1 1 stack-checker ]
     sprite :: typecheck
-    sprite :: .attr-flags VERA_SPRITE_ATTR_FLAGS_ZDEPTH@ ;
+    sprite :: .attr-flags VERA_SPRITE_ATTR_REGS :: FLAGS_ZDEPTH@ ;
 
   \ Returns the sprite's collision mask.
   \ ( sprite -- colmask )
   : spr-colmask@ 
     [ 1 1 stack-checker ]
     sprite :: typecheck
-    sprite :: .attr-flags VERA_SPRITE_ATTR_FLAGS_COLMASK@ ;
+    sprite :: .attr-flags VERA_SPRITE_ATTR_REGS :: FLAGS_COLMASK@ ;
 
   \ Returns the sprite's palette group.
   \ ( sprite -- pal-group )
   : spr-pal-group@ 
     [ 1 1 stack-checker ]
     sprite :: typecheck
-    sprite :: .attr-flags VERA_SPRITE_ATTR_FLAGS_PALOFFSET@ ;
+    sprite :: .attr-flags VERA_SPRITE_ATTR_REGS :: FLAGS_PALOFFSET@ ;
 
   \ Returns the sprite's bits-per-pixel value (8 or 4).
   \ ( sprite -- bpp )
   : spr-bpp@ 
     [ 1 1 stack-checker ]
     sprite :: typecheck
-    sprite :: .attr-addr VERA_SPRITE_ATTR_MODEADDR_MODE@ if 8 else 4 then ;
+    sprite :: .attr-addr VERA_SPRITE_ATTR_REGS :: MODEADDR_MODE@ if 8 else 4 then ;
 
   \ Returns the tileset sheet used by this sprite.
   \ ( sprite -- tileset )
@@ -1554,7 +1554,7 @@ begin-module vera
     : tilemap-base!
       [ 2 0 stack-checker ]
       swap VERA_VRAM_BASE - 9 rshift ( layer-id vram-base )
-      swap if VERA_L1_MAPBASE! else VERA_L0_MAPBASE! then
+      swap if VERA_REGS :: L1_MAPBASE! else VERA_REGS :: L0_MAPBASE! then
     ;
 
     \ Encode the map size to store in the layer config register.
@@ -1570,7 +1570,7 @@ begin-module vera
     : tilemap-width!
       [ 2 0 stack-checker ]
       swap mapsizeenc
-      swap if VERA_L1_CONFIG_MAP_WIDTH! else VERA_L0_CONFIG_MAP_WIDTH! then
+      swap if VERA_REGS :: L1_CONFIG_MAP_WIDTH! else VERA_REGS :: L0_CONFIG_MAP_WIDTH! then
     ;
 
     \ Set tilemap height for given layer.
@@ -1578,14 +1578,14 @@ begin-module vera
     : tilemap-height!
       [ 2 0 stack-checker ]
       swap mapsizeenc
-      swap if VERA_L1_CONFIG_MAP_HEIGHT! else VERA_L0_CONFIG_MAP_HEIGHT! then
+      swap if VERA_REGS :: L1_CONFIG_MAP_HEIGHT! else VERA_REGS :: L0_CONFIG_MAP_HEIGHT! then
     ;
 
     \ Enable/disable T256c mode.
       ( f layer-id -- )
     : t256c! 
       [ 2 0 stack-checker ]
-      if VERA_L1_CONFIG_T256C! else VERA_L0_CONFIG_T256C! then ;
+      if VERA_REGS :: L1_CONFIG_T256C! else VERA_REGS :: L0_CONFIG_T256C! then ;
 
     \ Encode the bits-per-pixel setting to store in the layer config register.
     ( bpp - bpp-encoded )
@@ -1604,34 +1604,34 @@ begin-module vera
     : bpp!
       [ 2 0 stack-checker ]
       swap bppenc ( layer bpp-encoded )
-      swap if VERA_L1_CONFIG_COLORDEPTH! else VERA_L0_CONFIG_COLORDEPTH! then
+      swap if VERA_REGS :: L1_CONFIG_COLORDEPTH! else VERA_REGS :: L0_CONFIG_COLORDEPTH! then
     ;
 
     \ Enable/disable bitmap mode.
     ( f layer-id -- )
     : bitmap-mode! 
       [ 2 0 stack-checker ]
-      if VERA_L1_CONFIG_BITMAPMODE! else VERA_L0_CONFIG_BITMAPMODE! then ;
+      if VERA_REGS :: L1_CONFIG_BITMAPMODE! else VERA_REGS :: L0_CONFIG_BITMAPMODE! then ;
 
     \ In bitmap mode, true sets bitmap width 640, false 320.
     \ In tile mode, true sets tile width 16, false 8.
     \ ( f layer-id -- )
     : tile-width! 
       [ 2 0 stack-checker ]
-      if VERA_L1_TILEBASE_TILE_BITMAP_WIDTH! else VERA_L0_TILEBASE_TILE_BITMAP_WIDTH! then ;
+      if VERA_REGS :: L1_TILEBASE_TILE_BITMAP_WIDTH! else VERA_REGS :: L0_TILEBASE_TILE_BITMAP_WIDTH! then ;
 
     \ True sets tile height 16, false 8.
     \ ( f layer-id -- )
     : tile-height! 
       [ 2 0 stack-checker ]
-      if VERA_L1_TILEBASE_TILE_HEIGHT! else VERA_L0_TILEBASE_TILE_HEIGHT! then ;
+      if VERA_REGS :: L1_TILEBASE_TILE_HEIGHT! else VERA_REGS :: L0_TILEBASE_TILE_HEIGHT! then ;
 
     \ Set the tile base address.
     ( addr layer-id -- )
     : tile-base!
       [ 2 0 stack-checker ]
       swap VERA_VRAM_BASE - 11 rshift ( layer-id addr )
-      swap if VERA_L1_TILEBASE_TILE_BASEADDR! else VERA_L0_TILEBASE_TILE_BASEADDR! then
+      swap if VERA_REGS :: L1_TILEBASE_TILE_BASEADDR! else VERA_REGS :: L0_TILEBASE_TILE_BASEADDR! then
     ;
 
     \ Reset the horizontal and vertical scroll value to 0.
@@ -1639,11 +1639,11 @@ begin-module vera
     : scroll-reset
       [ 1 0 stack-checker ]
       if 
-        0 VERA_L1_HSCROLL_ADDR !
-        0 VERA_L1_VSCROLL_ADDR !
+        0 VERA_REGS :: L1_HSCROLL_ADDR !
+        0 VERA_REGS :: L1_VSCROLL_ADDR !
       else 
-        0 VERA_L0_HSCROLL_ADDR !
-        0 VERA_L0_VSCROLL_ADDR !
+        0 VERA_REGS :: L0_HSCROLL_ADDR !
+        0 VERA_REGS :: L0_VSCROLL_ADDR !
       then
     ;
 
@@ -1752,14 +1752,14 @@ begin-module vera
   : layer-enable
     [ 2 0 stack-checker ]
     layer :: typecheck
-    layer :: .id c@ if VERA_DC_VIDEO_L1_ENABLE! else VERA_DC_VIDEO_L0_ENABLE! then ;
+    layer :: .id c@ if VERA_REGS :: DC_VIDEO_L1_ENABLE! else VERA_REGS :: DC_VIDEO_L0_ENABLE! then ;
 
   \ Returns true if the layer is enabled.
   ( layer -- f )
   : layer-enabled?
     [ 1 1 stack-checker ]
     layer :: typecheck
-    layer :: .id c@ if VERA_DC_VIDEO_L1_ENABLE@ else VERA_DC_VIDEO_L0_ENABLE@ then 0<> ;
+    layer :: .id c@ if VERA_REGS :: DC_VIDEO_L1_ENABLE@ else VERA_REGS :: DC_VIDEO_L0_ENABLE@ then 0<> ;
 
   \ Returns the layer's tilemap base address.
   ( layer -- addr )
@@ -1767,7 +1767,7 @@ begin-module vera
     [ 1 1 stack-checker ]
     layer :: typecheck
     layer :: .id c@
-    if VERA_L1_MAPBASE@ else VERA_L0_MAPBASE@ then
+    if VERA_REGS :: L1_MAPBASE@ else VERA_REGS :: L0_MAPBASE@ then
     9 lshift VERA_VRAM_BASE +
   ;
 
@@ -1776,7 +1776,7 @@ begin-module vera
   : layer-tmap-width@ 
     [ 1 1 stack-checker ]
     layer :: typecheck
-    layer :: .id c@ if VERA_L1_CONFIG_MAP_WIDTH@ else VERA_L0_CONFIG_MAP_WIDTH@ then layer :: mapsizedec ;
+    layer :: .id c@ if VERA_REGS :: L1_CONFIG_MAP_WIDTH@ else VERA_REGS :: L0_CONFIG_MAP_WIDTH@ then layer :: mapsizedec ;
 
   \ Retrieve the layer's tilemap height.
   ( layer -- height )
@@ -1784,14 +1784,14 @@ begin-module vera
     [ 1 1 stack-checker ]
     layer :: typecheck
     layer :: .id c@
-    if VERA_L1_CONFIG_MAP_HEIGHT@ else VERA_L0_CONFIG_MAP_HEIGHT@ then layer :: mapsizedec ;
+    if VERA_REGS :: L1_CONFIG_MAP_HEIGHT@ else VERA_REGS :: L0_CONFIG_MAP_HEIGHT@ then layer :: mapsizedec ;
 
   \ Returns true if the layer is in T256c mode.
   ( layer -- f )
   : layer-t256c@ 
     [ 1 1 stack-checker ]
     layer :: typecheck
-    layer :: .id c@ if VERA_L1_CONFIG_T256C@ else VERA_L0_CONFIG_T256C@ then 0<> ;
+    layer :: .id c@ if VERA_REGS :: L1_CONFIG_T256C@ else VERA_REGS :: L0_CONFIG_T256C@ then 0<> ;
 
   \ Retrieve the layer's bits-per-pixel.
   ( layer -- bpp )
@@ -1799,7 +1799,7 @@ begin-module vera
     [ 1 1 stack-checker ]
     layer :: typecheck
     layer :: .id c@ ( id )
-    if VERA_L1_CONFIG_COLORDEPTH@ else VERA_L0_CONFIG_COLORDEPTH@ then
+    if VERA_REGS :: L1_CONFIG_COLORDEPTH@ else VERA_REGS :: L0_CONFIG_COLORDEPTH@ then
     layer :: bppdec
   ;
 
@@ -1808,22 +1808,30 @@ begin-module vera
   : layer-bitmap-mode@
     [ 1 1 stack-checker ]
     layer :: typecheck
-    layer :: .id c@ if VERA_L1_CONFIG_BITMAPMODE@ else VERA_L0_CONFIG_BITMAPMODE@ then 0<> ;
+    layer :: .id c@ if VERA_REGS :: L1_CONFIG_BITMAPMODE@ else VERA_REGS :: L0_CONFIG_BITMAPMODE@ then 0<> ;
 
   \ Returns the layer's palette group (assumes bitmap mode).
   ( layer -- pal-group )
   : layer-pal-group@
     [ 1 1 stack-checker ]
     layer :: typecheck
-    layer :: .id c@ if VERA_L1_HSCROLL_HSCROLL_11_8_PALOFFSET@ else VERA_L0_HSCROLL_HSCROLL_11_8_PALOFFSET@ then ;
+    layer :: .id c@ if 
+      VERA_REGS :: L1_HSCROLL_HSCROLL_11_8_PALOFFSET@ 
+    else 
+      VERA_REGS :: L0_HSCROLL_HSCROLL_11_8_PALOFFSET@ 
+    then 
+  ;
 
   \ Set the palette group to be used by this layer (bitmap mode).
   ( pal-group layer -- )
   : layer-pal-group! 
     [ 2 0 stack-checker ]
     layer :: typecheck
-    layer :: .id c@
-    if VERA_L1_HSCROLL_HSCROLL_11_8_PALOFFSET! else VERA_L0_HSCROLL_HSCROLL_11_8_PALOFFSET! then
+    layer :: .id c@ if 
+      VERA_REGS :: L1_HSCROLL_HSCROLL_11_8_PALOFFSET! 
+    else 
+      VERA_REGS :: L0_HSCROLL_HSCROLL_11_8_PALOFFSET! 
+    then
   ;
 
   \ Set the layer's horizontal scroll value.
@@ -1833,9 +1841,9 @@ begin-module vera
     layer :: typecheck
     dup layer :: .id c@ ( hscroll layer id )
     swap layer-bitmap-mode@ if ( hscroll id )
-      if VERA_L1_HSCROLL_HSCROLL_7_0! else VERA_L0_HSCROLL_HSCROLL_7_0! then
+      if VERA_REGS :: L1_HSCROLL_HSCROLL_7_0! else VERA_REGS :: L0_HSCROLL_HSCROLL_7_0! then
     else ( hscroll id )
-      if VERA_L1_HSCROLL_ADDR else VERA_L0_HSCROLL_ADDR then ( hscroll addr )
+      if VERA_REGS :: L1_HSCROLL_ADDR else VERA_REGS :: L0_HSCROLL_ADDR then ( hscroll addr )
       !
     then
   ;
@@ -1847,9 +1855,9 @@ begin-module vera
     layer :: typecheck
     dup layer :: .id c@ ( layer id )
     swap layer-bitmap-mode@ if ( id )
-      if VERA_L1_HSCROLL_HSCROLL_7_0@ else VERA_L0_HSCROLL_HSCROLL_7_0@ then
+      if VERA_REGS :: L1_HSCROLL_HSCROLL_7_0@ else VERA_REGS :: L0_HSCROLL_HSCROLL_7_0@ then
     else ( id )
-      if VERA_L1_HSCROLL_ADDR else VERA_L0_HSCROLL_ADDR then ( addr )
+      if VERA_REGS :: L1_HSCROLL_ADDR else VERA_REGS :: L0_HSCROLL_ADDR then ( addr )
       @
     then
   ;
@@ -1859,7 +1867,7 @@ begin-module vera
   : layer-vscroll! 
     [ 2 0 stack-checker ]
     layer :: typecheck
-    layer :: .id c@ if VERA_L1_VSCROLL! else VERA_L0_VSCROLL! then
+    layer :: .id c@ if VERA_REGS :: L1_VSCROLL! else VERA_REGS :: L0_VSCROLL! then
   ;
 
   \ Retrieve the layer's vertical scroll valye.
@@ -1867,7 +1875,7 @@ begin-module vera
   : layer-vscroll@ 
     [ 1 1 stack-checker ]
     layer :: typecheck
-    layer :: .id c@ if VERA_L1_VSCROLL@ else VERA_L0_VSCROLL@ then
+    layer :: .id c@ if VERA_REGS :: L1_VSCROLL@ else VERA_REGS :: L0_VSCROLL@ then
   ;
 
   \ Returns the layer's tile or bitmap width.
@@ -1876,7 +1884,7 @@ begin-module vera
     [ 1 1 stack-checker ]
     layer :: typecheck
     dup layer :: .id c@ 
-    if VERA_L1_TILEBASE_TILE_BITMAP_WIDTH@ else VERA_L0_TILEBASE_TILE_BITMAP_WIDTH@ then ( layer w )
+    if VERA_REGS :: L1_TILEBASE_TILE_BITMAP_WIDTH@ else VERA_REGS :: L0_TILEBASE_TILE_BITMAP_WIDTH@ then ( layer w )
     1+ ( layer w=1|2 )
     swap layer-bitmap-mode@ if 320 else 8 then *
   ;
@@ -1889,7 +1897,7 @@ begin-module vera
     dup layer-bitmap-mode@ if ( layer )
       drop 0
     else
-      layer :: .id c@ if VERA_L1_TILEBASE_TILE_HEIGHT@ else VERA_L0_TILEBASE_TILE_HEIGHT@ then
+      layer :: .id c@ if VERA_REGS :: L1_TILEBASE_TILE_HEIGHT@ else VERA_REGS :: L0_TILEBASE_TILE_HEIGHT@ then
       1+ 8 *
     then
   ;
@@ -1900,7 +1908,7 @@ begin-module vera
     [ 1 1 stack-checker ]
     layer :: typecheck
     layer :: .id c@
-    if VERA_L1_TILEBASE_TILE_BASEADDR@ else VERA_L0_TILEBASE_TILE_BASEADDR@ then
+    if VERA_REGS :: L1_TILEBASE_TILE_BASEADDR@ else VERA_REGS :: L0_TILEBASE_TILE_BASEADDR@ then
     11 lshift VERA_VRAM_BASE +
   ;
 
@@ -1947,13 +1955,13 @@ begin-module vera
   ( f -- )
   : line-capture-enable
     [ 1 0 stack-checker ]
-    VERA_CTRL_STATUS_CAPTURE_EN! ;
+    VERA_REGS :: CTRL_STATUS_CAPTURE_EN! ;
 
   \ Returns true if VGA line capture is pending. Returns false if line capture has been completed.
   ( -- f )
   : line-capture-enabled?
     [ 0 1 stack-checker ]
-    VERA_CTRL_STATUS_CAPTURE_EN@ 0<> ;
+    VERA_REGS :: CTRL_STATUS_CAPTURE_EN@ 0<> ;
 
   \ Read the RGB value of a pixel on the captured line.
   \ @param x: the pixel's x position. Range: 0..639.
@@ -1964,63 +1972,63 @@ begin-module vera
 
   \ --- Interrupt Subsystem ---
 
-  VERA_IEN_VAL_VSYNC constant IRQ-VSYNC-MASK
-  VERA_IEN_VAL_LINE constant IRQ-LINE-MASK
-  VERA_IEN_VAL_SPRCOL constant IRQ-SPRCOL-MASK
+  VERA_REGS :: IEN_VAL_VSYNC constant IRQ-VSYNC-MASK
+  VERA_REGS :: IEN_VAL_LINE constant IRQ-LINE-MASK
+  VERA_REGS :: IEN_VAL_SPRCOL constant IRQ-SPRCOL-MASK
 
   \ Enable IRQs. The passed in mask will be OR'd with the installed mask.
-  \ @param mask: bitwise OR of VERA_IRQs to enable.
+  \ @param mask: bitwise OR of VERA_REGS :: IRQs to enable.
   ( mask -- )
   : irq-enable
     [ 1 0 stack-checker ]
-    VERA_IEN_ADDR @ or VERA_IEN_ADDR ! ;
+    VERA_REGS :: IEN_ADDR @ or VERA_REGS :: IEN_ADDR ! ;
 
   \ Disable IRQs. The passed in mask will be inverted and  AND'd with the
   \ installed mask.
-  \ mask: bitwise OR of VERA_IRQs to disable.
+  \ mask: bitwise OR of VERA_REGS :: IRQs to disable.
   ( mask -- ) 
   : irq-disable
     [ 1 0 stack-checker ]
-    VERA_IEN_ADDR @ swap bic VERA_IEN_ADDR ! ;
+    VERA_REGS :: IEN_ADDR @ swap bic VERA_REGS :: IEN_ADDR ! ;
 
   \ Returns the enabled IRQs bitmask.
   ( -- mask )
   : irq-enabled
     [ 0 1 stack-checker ]
-    VERA_IEN_ADDR @ ;
+    VERA_REGS :: IEN_ADDR @ ;
 
-  \ Returns a bitmask of active VERA_IRQs.
+  \ Returns a bitmask of active VERA_REGS :: IRQs.
   ( -- active-mask )
   : irq-get
     [ 0 1 stack-checker ]
-    VERA_ISR_ADDR @ VERA_IEN_ADDR @ and ;
+    VERA_REGS :: ISR_ADDR @ VERA_REGS :: IEN_ADDR @ and ;
 
   \ Acknowledge IRQs.
-  \ @param mask: bitwise OR of VERA_IRQs to acknowledge.
+  \ @param mask: bitwise OR of VERA_REGS :: IRQs to acknowledge.
   ( mask -- )
   : irq-ack
     [ 1 0 stack-checker ]
-    VERA_ISR_ISR! ;
+    VERA_REGS :: ISR_ISR! ;
 
-  \ Set the scanline on which to trigger the line IRQ if VERA_IRQ_LINE is
+  \ Set the scanline on which to trigger the line IRQ if VERA_REGS :: IRQ_LINE is
   \ enabled.
   \ @param scanline: scanline number on which the trigger the line IRQ, must be
-  \ <= VERA_SCANLINE_MAX.
+  \ <= VERA_REGS :: SCANLINE_MAX.
   ( scanline -- )
   : irqline!
     [ 1 0 stack-checker ]
-    VERA_IRQLINE! ;
+    VERA_REGS :: IRQLINE! ;
 
   \ Returns the line IRQ's scanline value.
   ( -- scanline )
   : irqline@
     [ 0 1 stack-checker ]
-    VERA_IRQLINE@ ;
+    VERA_REGS :: IRQLINE@ ;
 
   \ Retruns the current VGA scanline value.
   : scanline@ ( -- scanline ) 
     [ 0 1 stack-checker ]
-    VERA_SCANLINE@ ;
+    VERA_REGS :: SCANLINE@ ;
 
   \ --- Palette API
 
@@ -2168,87 +2176,87 @@ begin-module vera
   ( flag -- )
   : display-enable
     [ 1 0 stack-checker ]
-    if 1 else 0 then VERA_DC_VIDEO_OUTPUT_MODE! ;
+    if 1 else 0 then VERA_REGS :: DC_VIDEO_OUTPUT_MODE! ;
 
   \ Returns true if the display is enabled.
   ( -- flag )
   : display-enabled?
     [ 0 1 stack-checker ]
-    VERA_DC_VIDEO_OUTPUT_MODE@ 0<> ;
+    VERA_REGS :: DC_VIDEO_OUTPUT_MODE@ 0<> ;
 
   \ Enable/disable sprite rendering.
   ( flag -- )
   : sprites-enable
     [ 1 0 stack-checker ]
-    VERA_DC_VIDEO_SPR_ENABLE! ;
+    VERA_REGS :: DC_VIDEO_SPR_ENABLE! ;
 
   \ Returns true is sprite rendering is enabled.
   ( -- flag )
   : sprites-enabled?
     [ 0 1 stack-checker ]
-    VERA_DC_VIDEO_SPR_ENABLE@ 0<> ;
+    VERA_REGS :: DC_VIDEO_SPR_ENABLE@ 0<> ;
 
   \ Set the horizontal scaling value. The passed in value is a unsigned fixed point 1.7 value.
   ( scale-ufix1-7 -- )
   : hscale!
     [ 1 0 stack-checker ]
-    VERA_DC_HSCALE! ;
+    VERA_REGS :: DC_HSCALE! ;
 
   \ Retrieve the horizontal scaling value (unsigned fixed point 1.7 value).
   ( -- scale-ufix1-7 )
   : hscale@
     [ 0 1 stack-checker ]
-    VERA_DC_HSCALE@ ;
+    VERA_REGS :: DC_HSCALE@ ;
 
   
   \ Set the vertical scaling value. The passed in value is a unsigned fixed point 1.7 value.
   ( scale-ufix1-7 -- )
   : vscale!
     [ 1 0 stack-checker ]
-    VERA_DC_VSCALE! 
+    VERA_REGS :: DC_VSCALE! 
     ;
 
   \ Retrieve the vertical scaling value (unsigned fixed point 1.7 value).
   ( -- scale-ufix1-7 )
   : vscale@
     [ 0 1 stack-checker ]
-    VERA_DC_VSCALE@ ;
+    VERA_REGS :: DC_VSCALE@ ;
 
   \ Set the border color palette index.
   ( pal-idx -- )
   : bordercolor!
     [ 1 0 stack-checker ]
-    VERA_DC_BORDERCOLOR! ;
+    VERA_REGS :: DC_BORDERCOLOR! ;
 
   \ Retrieve the border color palette index.
   ( -- pal-idx ) 
   : bordercolor@
     [ 0 1 stack-checker ]
-    VERA_DC_BORDERCOLOR@ ;
+    VERA_REGS :: DC_BORDERCOLOR@ ;
 
   \ Set screen boundaries.
   ( hstart hstop vstart vstop -- )
   : boundaries!
     [ 4 0 stack-checker ]
-    VERA_DC_VSTOP! VERA_DC_VSTART! VERA_DC_HSTOP! VERA_DC_HSTART! ;
+    VERA_REGS :: DC_VSTOP! VERA_REGS :: DC_VSTART! VERA_REGS :: DC_HSTOP! VERA_REGS :: DC_HSTART! ;
 
   \ Get screen boundaries
   ( -- hstart hstop vstart vstop )
   : boundaries@
     [ 0 4 stack-checker ]
-    VERA_DC_HSTART@ VERA_DC_HSTOP@ VERA_DC_VSTART@ VERA_DC_VSTOP@ ;
+    VERA_REGS :: DC_HSTART@ VERA_REGS :: DC_HSTOP@ VERA_REGS :: DC_VSTART@ VERA_REGS :: DC_VSTOP@ ;
 
   \ Select the sprite bank to use.
   ( 1|0 -- )
   : sprite-bank! 
     [ 1 0 stack-checker ]
-    VERA_CTRL_STATUS_SBNK! ;
+    VERA_REGS :: CTRL_STATUS_SBNK! ;
 
   \ Get the selected sprite bank.
   ( -- 1|0 )
   : sprite-bank@ 
     [ 0 1 stack-checker ]
-    VERA_CTRL_STATUS_SBNK@ ;
+    VERA_REGS :: CTRL_STATUS_SBNK@ ;
 
   \ Reset the sprite attribute RAM and reset sprite bank to 0.
   ( -- )

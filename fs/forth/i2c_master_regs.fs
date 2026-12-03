@@ -1,41 +1,45 @@
 \ --- I2C_MASTER
 \ --- 32-bit register bitfield accessors
 
-$10000200 constant I2C_MASTER_BASE_ADDR
+begin-module I2C_MASTER_REGS
+
+$10000200 constant BASE_ADDR
 
 
 \ CMD - I2C master command register
-I2C_MASTER_BASE_ADDR $0 + constant I2C_MASTER_CMD_ADDR
+BASE_ADDR $0 + constant CMD_ADDR
 
 \ -- Address Mask Offset
-I2C_MASTER_CMD_ADDR $ff #0 bitfield@ I2C_MASTER_CMD_NUM_BYTES@
-I2C_MASTER_CMD_ADDR $ff #0 bitfield! I2C_MASTER_CMD_NUM_BYTES!
-I2C_MASTER_CMD_ADDR $ff00 #8 bitfield@ I2C_MASTER_CMD_START_ADDR@
-I2C_MASTER_CMD_ADDR $ff00 #8 bitfield! I2C_MASTER_CMD_START_ADDR!
-I2C_MASTER_CMD_ADDR $10000 #16 bitfield@ I2C_MASTER_CMD_RD_N_WR@
-I2C_MASTER_CMD_ADDR $10000 #16 bitfield! I2C_MASTER_CMD_RD_N_WR!
-I2C_MASTER_CMD_ADDR $fe0000 #17 bitfield@ I2C_MASTER_CMD_SLAVE_ADDR@
-I2C_MASTER_CMD_ADDR $fe0000 #17 bitfield! I2C_MASTER_CMD_SLAVE_ADDR!
-I2C_MASTER_CMD_ADDR $40000000 #30 bitfield@ I2C_MASTER_CMD_ERR@
-I2C_MASTER_CMD_ADDR $80000000 #31 bitfield@ I2C_MASTER_CMD_BUSY@
+CMD_ADDR $ff #0 bitfield@ CMD_NUM_BYTES@
+CMD_ADDR $ff #0 bitfield! CMD_NUM_BYTES!
+CMD_ADDR $ff00 #8 bitfield@ CMD_START_ADDR@
+CMD_ADDR $ff00 #8 bitfield! CMD_START_ADDR!
+CMD_ADDR $10000 #16 bitfield@ CMD_RD_N_WR@
+CMD_ADDR $10000 #16 bitfield! CMD_RD_N_WR!
+CMD_ADDR $fe0000 #17 bitfield@ CMD_SLAVE_ADDR@
+CMD_ADDR $fe0000 #17 bitfield! CMD_SLAVE_ADDR!
+CMD_ADDR $40000000 #30 bitfield@ CMD_ERR@
+CMD_ADDR $80000000 #31 bitfield@ CMD_BUSY@
 
 \ SPD - Speed register
-I2C_MASTER_BASE_ADDR $4 + constant I2C_MASTER_SPD_ADDR
+BASE_ADDR $4 + constant SPD_ADDR
 
 \ -- Address Mask Offset
-I2C_MASTER_SPD_ADDR $fffff #0 bitfield@ I2C_MASTER_SPD_VALUE@
-I2C_MASTER_SPD_ADDR $fffff #0 bitfield! I2C_MASTER_SPD_VALUE!
+SPD_ADDR $fffff #0 bitfield@ SPD_VALUE@
+SPD_ADDR $fffff #0 bitfield! SPD_VALUE!
 
 \ ISR - Interrupt Status Register
-I2C_MASTER_BASE_ADDR $8 + constant I2C_MASTER_ISR_ADDR
+BASE_ADDR $8 + constant ISR_ADDR
 
 \ -- Address Mask Offset
-I2C_MASTER_ISR_ADDR $1 #0 bitfield@ I2C_MASTER_ISR_BUSY@
-I2C_MASTER_ISR_ADDR $1 #0 bitfield! I2C_MASTER_ISR_BUSY!
+ISR_ADDR $1 #0 bitfield@ ISR_BUSY@
+ISR_ADDR $1 #0 bitfield! ISR_BUSY!
 
 \ IEN - Interrupt Enable Register
-I2C_MASTER_BASE_ADDR $c + constant I2C_MASTER_IEN_ADDR
+BASE_ADDR $c + constant IEN_ADDR
 
 \ -- Address Mask Offset
-I2C_MASTER_IEN_ADDR $1 #0 bitfield@ I2C_MASTER_IEN_BUSY@
-I2C_MASTER_IEN_ADDR $1 #0 bitfield! I2C_MASTER_IEN_BUSY!
+IEN_ADDR $1 #0 bitfield@ IEN_BUSY@
+IEN_ADDR $1 #0 bitfield! IEN_BUSY!
+
+end-module

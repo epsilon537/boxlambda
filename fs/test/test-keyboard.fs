@@ -1,7 +1,6 @@
 \ BoxLambda Forth
 \ Keyboard test suite.
 
-.s cr
 \ Start with clean slate
 depth 0= ?assert
 
@@ -35,14 +34,14 @@ key-event-raw-hook @ variable key-event-prev-raw-hook
 
 ' key-event-raw-hook-test key-event-raw-hook !
 
-USB_HID_0_STATUS_USB_TYP_KEYB USB_HID_0_STATUS_USB_TYP!
-1 USB_HID_0_KEY_MODS_LCTRL!
+USB_HID_0_REGS :: STATUS_USB_TYP_KEYB USB_HID_0_REGS :: STATUS_USB_TYP!
+1 USB_HID_0_REGS :: KEY_MODS_LCTRL!
 
 \ Compile as a lambda. Evaluation might be too slow and
 \ cause repeat key events.
 [:
   \ This write operation should trigger the hook
-  SCANCODE-Q 8 lshift SCANCODE-P or USB_HID_0_KEYS_ADDR !
+  SCANCODE-Q 8 lshift SCANCODE-P or USB_HID_0_REGS :: KEYS_ADDR !
   \ Verify the hook was invoked, once.
   key-event-raw-hook-test-fired @ 1 = ?assert
 
@@ -60,7 +59,7 @@ USB_HID_0_STATUS_USB_TYP_KEYB USB_HID_0_STATUS_USB_TYP!
   keyb-poll-raw-event 0= ?assert
 
   \ Trigger key release of P and Q.
-  0 USB_HID_0_KEYS_ADDR !
+  0 USB_HID_0_REGS :: KEYS_ADDR !
 
   \ Verify we received both key release events.
   keyb-get-raw-event ( event )
@@ -81,9 +80,9 @@ USB_HID_0_STATUS_USB_TYP_KEYB USB_HID_0_STATUS_USB_TYP!
 ;] execute
 
 \ Lean on key A for 2s, should start repeating.
-SCANCODE-A USB_HID_0_KEYS_ADDR !
+SCANCODE-A USB_HID_0_REGS :: KEYS_ADDR !
 2000 sleep
-0 USB_HID_0_KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
 ." Keyboard events pending : "
 keyb-#events-pending . cr
@@ -124,14 +123,14 @@ keyb-poll-raw-event 0= ?assert
 \ Overflow queue with B keypress and releases.
 [: 
   100 0 do
-    SCANCODE-B USB_HID_0_KEYS_ADDR !
-    0 USB_HID_0_KEYS_ADDR !
+    SCANCODE-B USB_HID_0_REGS :: KEYS_ADDR !
+    0 USB_HID_0_REGS :: KEYS_ADDR !
   loop
   \ These should not make it into the queue.
   100 0 do
-    SCANCODE-B USB_HID_0_KEYS_ADDR !
+    SCANCODE-B USB_HID_0_REGS :: KEYS_ADDR !
   loop
-  0 USB_HID_0_KEYS_ADDR !
+  0 USB_HID_0_REGS :: KEYS_ADDR !
 ;] execute
 
 \ We should be in overflow state.
@@ -185,9 +184,9 @@ SCANCODE-G = ?assert
 [: SCANCODE-H keyb-no-repeat-key+ ;] try ' x-no-repeat-key-overflow = ?assert
 
 \ Lean on those keys for 2s.
-SCANCODE-D #24 lshift SCANCODE-F #16 lshift SCANCODE-E 8 lshift SCANCODE-G or or or USB_HID_0_KEYS_ADDR !
+SCANCODE-D #24 lshift SCANCODE-F #16 lshift SCANCODE-E 8 lshift SCANCODE-G or or or USB_HID_0_REGS :: KEYS_ADDR !
 2000 sleep
-0 USB_HID_0_KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
 \ Should trigger exactly 4 keypresses and 4 key releases, no repeats.
 ." Keyboard events pending : "
@@ -256,24 +255,24 @@ keyb-no-repeat-keys@
 0 = ?assert
 
 \ Check if the keymods get picked up correctly:
-0 USB_HID_0_KEY_MODS_ADDR !
+0 USB_HID_0_REGS :: KEY_MODS_ADDR !
 
-1 USB_HID_0_KEY_MODS_LCTRL!
-SCANCODE-H USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
+1 USB_HID_0_REGS :: KEY_MODS_LCTRL!
+SCANCODE-H USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
-1 USB_HID_0_KEY_MODS_LSHIFT!
-SCANCODE-I USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
+1 USB_HID_0_REGS :: KEY_MODS_LSHIFT!
+SCANCODE-I USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
-1 USB_HID_0_KEY_MODS_LALT!
-SCANCODE-J USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
+1 USB_HID_0_REGS :: KEY_MODS_LALT!
+SCANCODE-J USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
 \ 4 keymods are pressed now, along with the K key
-1 USB_HID_0_KEY_MODS_LMETA!
-SCANCODE-K USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
+1 USB_HID_0_REGS :: KEY_MODS_LMETA!
+SCANCODE-K USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
 \ Pick up and check all the key events this generated.
 keyb-get-raw-event ( event )
@@ -330,23 +329,23 @@ drop
 
 \ Do the same thing with the right side key modifiers:
 \
-0 USB_HID_0_KEY_MODS_ADDR !
+0 USB_HID_0_REGS :: KEY_MODS_ADDR !
 
-1 USB_HID_0_KEY_MODS_RCTRL!
-SCANCODE-H USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
+1 USB_HID_0_REGS :: KEY_MODS_RCTRL!
+SCANCODE-H USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
-1 USB_HID_0_KEY_MODS_RSHIFT!
-SCANCODE-I USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
+1 USB_HID_0_REGS :: KEY_MODS_RSHIFT!
+SCANCODE-I USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
-1 USB_HID_0_KEY_MODS_RALT!
-SCANCODE-J USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
+1 USB_HID_0_REGS :: KEY_MODS_RALT!
+SCANCODE-J USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
-1 USB_HID_0_KEY_MODS_RMETA!
-SCANCODE-K USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
+1 USB_HID_0_REGS :: KEY_MODS_RMETA!
+SCANCODE-K USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
 keyb-get-raw-event ( event )
 dup keyb-event. cr
@@ -404,20 +403,20 @@ drop
 keyb-#events-pending 0= ?assert
 
 \ And retrieve the events. The get-raw-event operation will be blocking between repeat events.
-SCANCODE-A USB_HID_0_KEYS_ADDR !
+SCANCODE-A USB_HID_0_REGS :: KEYS_ADDR !
 [: 30 0 do
     keyb-get-raw-event ( event )
     dup keyb-event. cr
     drop
   loop
 ;] execute
-0 USB_HID_0_KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
 \ Test keyboard queue reset: push some events, then reset and check if queue is empty.
-SCANCODE-B USB_HID_0_KEYS_ADDR !
-SCANCODE-C USB_HID_0_KEYS_ADDR !
-SCANCODE-D USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
+SCANCODE-B USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-C USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-D USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
 keyb-#events-pending 0> ?assert
 keyb-reset
@@ -540,18 +539,18 @@ SCANCODE-CAPSLOCK keyb-caps-lock-key!
 SCANCODE-NUMLOCK keyb-num-lock-key!
 
 \ Test mapping of key with caps-lock on and off.
-0 USB_HID_0_KEY_MODS_ADDR !
+0 USB_HID_0_REGS :: KEY_MODS_ADDR !
 
-SCANCODE-Q USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
-SCANCODE-CAPSLOCK USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
-SCANCODE-Q USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
-SCANCODE-CAPSLOCK USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
-SCANCODE-Q USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
+SCANCODE-Q USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-CAPSLOCK USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-Q USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-CAPSLOCK USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-Q USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
 keyb-get-keydown-event
 dup keyb-event. cr
@@ -578,20 +577,20 @@ dup .key c@ ASCII-LCASE-A = ?assert
 drop
 
 \ Test mapping of keypad keys with num-lock on and off.
-SCANCODE-KEYPAD-1 USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
-SCANCODE-NUMLOCK USB_HID_0_KEYS_ADDR !
+SCANCODE-KEYPAD-1 USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-NUMLOCK USB_HID_0_REGS :: KEYS_ADDR !
 100 sleep
-USB_HID_0_LEDS_NUM_LOCK@ 1 = ?assert
-0 USB_HID_0_KEYS_ADDR !
-SCANCODE-KEYPAD-1 USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
-SCANCODE-NUMLOCK USB_HID_0_KEYS_ADDR !
+USB_HID_0_REGS :: LEDS_NUM_LOCK@ 1 = ?assert
+0 USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-KEYPAD-1 USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-NUMLOCK USB_HID_0_REGS :: KEYS_ADDR !
 100 sleep
-USB_HID_0_LEDS_NUM_LOCK@ 0 = ?assert
-0 USB_HID_0_KEYS_ADDR !
-SCANCODE-KEYPAD-1 USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
+USB_HID_0_REGS :: LEDS_NUM_LOCK@ 0 = ?assert
+0 USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-KEYPAD-1 USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
 keyb-get-keydown-event
 dup keyb-event. cr
@@ -619,22 +618,22 @@ drop
 
 \ Test mapping of keys with shift pressed
 \ and with shift+capslock pressed.
-1 USB_HID_0_KEY_MODS_LSHIFT!
+1 USB_HID_0_REGS :: KEY_MODS_LSHIFT!
 
-SCANCODE-Q USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
-SCANCODE-CAPSLOCK USB_HID_0_KEYS_ADDR !
+SCANCODE-Q USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-CAPSLOCK USB_HID_0_REGS :: KEYS_ADDR !
 100 sleep
-USB_HID_0_LEDS_CAPS_LOCK@ 1 = ?assert
-0 USB_HID_0_KEYS_ADDR !
-SCANCODE-Q USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
-SCANCODE-CAPSLOCK USB_HID_0_KEYS_ADDR !
+USB_HID_0_REGS :: LEDS_CAPS_LOCK@ 1 = ?assert
+0 USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-Q USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-CAPSLOCK USB_HID_0_REGS :: KEYS_ADDR !
 100 sleep
-USB_HID_0_LEDS_CAPS_LOCK@ 0 = ?assert
-0 USB_HID_0_KEYS_ADDR !
-SCANCODE-Q USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
+USB_HID_0_REGS :: LEDS_CAPS_LOCK@ 0 = ?assert
+0 USB_HID_0_REGS :: KEYS_ADDR !
+SCANCODE-Q USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
 keyb-get-keydown-event
 dup keyb-event. cr
@@ -661,11 +660,11 @@ dup .key c@ ASCII-UCASE-A = ?assert
 drop
 
 \ Test keymapping with alt-gr.
-0 USB_HID_0_KEY_MODS_ADDR !
-1 USB_HID_0_KEY_MODS_RALT!
+0 USB_HID_0_REGS :: KEY_MODS_ADDR !
+1 USB_HID_0_REGS :: KEY_MODS_RALT!
 
-SCANCODE-2 USB_HID_0_KEYS_ADDR !
-0 USB_HID_0_KEYS_ADDR !
+SCANCODE-2 USB_HID_0_REGS :: KEYS_ADDR !
+0 USB_HID_0_REGS :: KEYS_ADDR !
 
 keyb-get-keydown-event
 dup keyb-event. cr
@@ -679,7 +678,6 @@ drop
 false keyb-sw-test-mode
 keyb-sw-test-mode? 0= ?assert
 
-.s cr
 \ End with clean slate
 depth 0= ?assert
 

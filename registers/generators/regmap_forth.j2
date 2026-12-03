@@ -29,25 +29,27 @@ _{{ bf.name.upper() }}
 {% if config['data_width'] == 32 %}
 \ --- 32-bit register bitfield accessors
 
-{{ "$%x" % config['base_address'] }} constant {{ module_prefix()|upper }}BASE_ADDR
+begin-module {{ module_name() }}_REGS
+
+{{ "$%x" % config['base_address'] }} constant BASE_ADDR
 
   {% for reg in rmap %}
 
 \ {{ reg.name }} - {{ reg.description }}
-{{ module_prefix()|upper }}BASE_ADDR {{ "$%x" % (reg.address) }} + constant {{ module_prefix()|upper }}{{ reg.name.upper() }}_ADDR
+BASE_ADDR {{ "$%x" % (reg.address) }} + constant {{ reg.name.upper() }}_ADDR
 
 \ -- Address Mask Offset
       {% for bf in reg %}
           {% if bf.access in ['ro', 'rw'] %}
           {% endif %}
-{{ module_prefix()|upper }}{{ reg.name.upper() }}_ADDR {{ "$%x" % bf.mask }} #{{ bf.lsb }} bitfield@ {{ module_prefix()|upper }}{{ reg.name.upper() }}{{ bitfield_prefix(bf) }}@
+{{ reg.name.upper() }}_ADDR {{ "$%x" % bf.mask }} #{{ bf.lsb }} bitfield@ {{ reg.name.upper() }}{{ bitfield_prefix(bf) }}@
           {% if bf.access in ['wo', 'rw', 'rw1c'] %}
-{{ module_prefix()|upper }}{{ reg.name.upper() }}_ADDR {{ "$%x" % bf.mask }} #{{ bf.lsb }} bitfield! {{ module_prefix()|upper }}{{ reg.name.upper() }}{{ bitfield_prefix(bf) }}!
+{{ reg.name.upper() }}_ADDR {{ "$%x" % bf.mask }} #{{ bf.lsb }} bitfield! {{ reg.name.upper() }}{{ bitfield_prefix(bf) }}!
           {% endif %}
           {% if bf.enums %}
 
               {% for enum in bf %}
-  #{{ enum.value }} constant {{ module_prefix()|upper }}{{ reg.name.upper() }}_{{ bf.name.upper() }}_{{ enum.name.upper() }} \ {{ enum.description }} 
+  #{{ enum.value }} constant {{ reg.name.upper() }}_{{ bf.name.upper() }}_{{ enum.name.upper() }} \ {{ enum.description }} 
               {% endfor %}
 
           {% endif %}
@@ -55,20 +57,25 @@ _{{ bf.name.upper() }}
   {% endfor %}
 {% else %}
 \ --- 16-bit value bitfield accessors
+
+begin-module {{ module_name() }}_REGS
+
   {% for reg in rmap %}
 
 \ -- Mask Offset
       {% for bf in reg %}
-{{ "$%x" % bf.mask }} #{{ bf.lsb }} bitfield16@ {{ module_prefix()|upper }}{{ reg.name.upper() }}{{ bitfield_prefix(bf) }}@
-{{ "$%x" % bf.mask }} #{{ bf.lsb }} bitfield16! {{ module_prefix()|upper }}{{ reg.name.upper() }}{{ bitfield_prefix(bf) }}!
+{{ "$%x" % bf.mask }} #{{ bf.lsb }} bitfield16@ {{ reg.name.upper() }}{{ bitfield_prefix(bf) }}@
+{{ "$%x" % bf.mask }} #{{ bf.lsb }} bitfield16! {{ reg.name.upper() }}{{ bitfield_prefix(bf) }}!
           {% if bf.enums %}
 
               {% for enum in bf %}
-  #{{ enum.value }} constant {{ module_prefix()|upper }}{{ reg.name.upper() }}_{{ bf.name.upper() }}_{{ enum.name.upper() }} \ {{ enum.description }} 
+  #{{ enum.value }} constant {{ reg.name.upper() }}_{{ bf.name.upper() }}_{{ enum.name.upper() }} \ {{ enum.description }} 
               {% endfor %}
 
           {% endif %}
       {% endfor %}
   {% endfor %}
 {% endif %}
+
+end-module
 

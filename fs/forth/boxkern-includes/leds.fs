@@ -9,9 +9,9 @@
   does> ( f pfa )
     @ ( f mask )
     swap if ( mask )
-      GPIO_RGPIO_OUT_ADDR @ or GPIO_RGPIO_OUT_ADDR ! ( )
+       GPIO_REGS :: RGPIO_OUT_ADDR @ or  GPIO_REGS :: RGPIO_OUT_ADDR ! ( )
     else
-      not GPIO_RGPIO_OUT_ADDR @ and GPIO_RGPIO_OUT_ADDR ! ( )
+      not  GPIO_REGS :: RGPIO_OUT_ADDR @ and  GPIO_REGS :: RGPIO_OUT_ADDR ! ( )
     then
 ;
 
@@ -22,7 +22,7 @@
     ,
   does> ( pfa )
     @ ( mask )
-    GPIO_RGPIO_OUT_ADDR @ and 0<>
+     GPIO_REGS :: RGPIO_OUT_ADDR @ and 0<>
 ;
 
 1 led! led-keyboard-detect!
