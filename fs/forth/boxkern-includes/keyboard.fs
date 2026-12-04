@@ -54,8 +54,6 @@ begin-module keyboard
   end-structure
 
   \ Exceptions
-  : x-keymap-not-set ." Keymap not set." cr ;
-  : x-keymap-no-end  ." Keymap end sentinel not found." cr ;
   : x-no-repeat-key-overflow ." Too many no-repeat keys." cr ;
 
   \ Print the keyboard event details.
@@ -450,10 +448,9 @@ begin-module keyboard
     \ The keyboard event popped off the queue is stored here.
     create keyb-poll-latest-event key-event-struct allot
 
-    \ Points to the keymapping table (e.g. see keymap-azerty-be.fs for example).
-    0 variable keymap
-    \ The number of keymap entries in the keymapping table.
-    0 variable keymap-#keys
+    \ The keymapping table (see keyb-keymap! below).
+    create keymap #256 4* allot
+    keymap #256 4* 0 fill
 
     \ Returns true if given key is a keypad key with mapping depending on num-lock.
     ( event -- f )
@@ -600,20 +597,50 @@ begin-module keyboard
     until ( event )
   ;
 
-  \ Set the keymap table
-  \ May throw x-keymap-no-end.
-  ( keymap -- )
+  \ Get the keymapping for the given scancode.
+  \ unmodified: the key value when pressed without any modifiers.
+  \ shift: the key value when pressed with along with the shift modifier (or caps-lock).
+  \ altgr: the key value when pressed with along with the altgr (r-alt) modifier.
+  ( scancode -- unmodified shift altgr )
+  : keyb-keymap@
+    4* keyb-internals :: keymap + >r ( R: addr )
+    r@ c@ ( unmodified R: addr )
+    r@ 1+ c@ ( unmodified shift R: addr )
+    r> 2 + c@ ( unmodified shift altgr )
+  ;
+
+  \ Set the keymapping for the given scancode.
+  \ unmodified: the key value when pressed without any modifiers.
+  \ shift: the key value when pressed with along with the shift modifier (or caps-lock).
+  \ altgr: the key value when pressed with along with the altgr (r-alt) modifier.
+  ( scancode unmodified shift altgr -- )
   : keyb-keymap!
-    [ 1 0 stack-checker ]
-    #256 0 do ( keymap )
-      dup i 4* + @ ( keymap keymap-row )
-      -1 = if ( keymap ) \ keymap tables ends with -1
-        i keyb-internals :: keymap-#keys ! ( keymap )
-        keyb-internals :: keymap ! ( )
-        unloop exit ( )
-      then ( keymap )
-    loop
-    ['] x-keymap-no-end ?raise
+    >r >r >r ( scancode R: altgr shift unmodified )
+    4* keyb-internals :: keymap + ( addr R: altgr shift unmodified )
+    dup r> swap c! ( addr R: altgr shift )
+    1+ dup r> swap c! ( addr+1 R: shift )
+    1+ r> swap c! ( )
+  ;
+ 
+  \ Get the keymapping for the given numlockable scancode.
+  \ unmodified: the key value when pressed without any modifiers.
+  \ num-lock: the key value when pressed with num-lock on.
+  ( scancode -- unmodified num-lock )
+  : keyb-keymap-numlockable@
+    4* keyb-internals :: keymap + >r ( R: addr )
+    r@ c@ ( unmodified R: addr )
+    r> 1+ c@ ( unmodified num-lock )
+  ;
+
+  \ Set the keymapping for the given numlockable scancode.
+  \ unmodified: the key value when pressed without any modifiers.
+  \ num-lock: the key value when pressed with num-lock on.
+  ( scancode unmodified num-lock -- )
+  : keyb-keymap-numlockable!
+    >r >r ( scancode R: num-lock unmodified )
+    4* keyb-internals :: keymap + ( addr R: num-lock unmodified )
+    dup r> swap c! ( addr R: num-lock )
+    1+ r> swap c! ( )
   ;
 
   \ Set the key to be used to toggle num-lock.
@@ -633,22 +660,19 @@ begin-module keyboard
   : keyb-caps-lock-key@ keyb-internals :: caps-lock-key @ ;
 
   \ Non-blocking polling for mapped key events.
-  \ May throw keymap-not-set
   ( -- event|0 )
   : keyb-poll-event
     [ 0 1 stack-checker ]
     keyb-poll-raw-event dup 0= if exit then ( raw-event )
     dup .scancode c@ ( raw-event scancode )
-    dup keyb-internals :: keymap-#keys >= if drop exit then ( raw-event scancode )
     over keyb-internals :: event>keymap-col ( raw-event scancode col )
     swap 4* + ( raw-event offset )
-    keyb-internals :: keymap @ dup averts x-keymap-not-set + c@ ( raw-event mapped-key )
+    keyb-internals :: keymap + c@ ( raw-event mapped-key )
     over .key c! ( event )
     dup .flags dup c@ KEY-FLAG-MAPPED-EVENT or swap c! ( event )
   ;
 
   \ Blocking wait for mapped keyboard event.
-  \ May throw keymap-not-set
   ( -- event )
   : keyb-get-event
     [ 0 1 stack-checker ]
@@ -660,7 +684,6 @@ begin-module keyboard
   ;
 
   \ Non-blocking polling for keydown events
-  \ May throw keymap-not-set
   ( -- event|0 )
   : keyb-poll-keydown-event
     [ 0 1 stack-checker ]
@@ -670,7 +693,6 @@ begin-module keyboard
   ;
 
   \ Blocking wait for keydown events
-  \ May throw keymap-not-set
   ( -- event )
   : keyb-get-keydown-event
     [ 0 1 stack-checker ]

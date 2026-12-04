@@ -1,6 +1,7 @@
 \ BoxLambda Forth
 \ Keyboard test suite.
 
+scancodes import
 ascii import
 keyboard import
 
@@ -427,120 +428,25 @@ keyb-reset
 keyb-#events-pending 0= ?assert
 
 \ Install a test keymap
-create KEYMAP-TST
-( $00 ) 0 c, 0 c, 0 c, 0 c,
-( $01 ) 0 c, 0 c, 0 c, 0 c,
-( $02 ) 0 c, 0 c, 0 c, 0 c,
-( $03 ) 0 c, 0 c, 0 c, 0 c,
-( scancodes :: SCANCODE-A ) ASCII-LCASE-Q c, ASCII-UCASE-Q c, 0 c, 0 c,
-( scancodes :: SCANCODE-B ) ASCII-LCASE-B c, ASCII-UCASE-B c, 0 c, 0 c,
-( scancodes :: SCANCODE-C ) ASCII-LCASE-C c, ASCII-UCASE-C c, 0 c, 0 c,
-( scancodes :: SCANCODE-D ) ASCII-LCASE-D c, ASCII-UCASE-D c, 0 c, 0 c,
-( scancodes :: SCANCODE-E ) ASCII-LCASE-E c, ASCII-UCASE-E c, 0 c, 0 c,
-( scancodes :: SCANCODE-F ) ASCII-LCASE-F c, ASCII-UCASE-F c, 0 c, 0 c,
-( scancodes :: SCANCODE-G ) ASCII-LCASE-G c, ASCII-UCASE-G c, 0 c, 0 c,
-( scancodes :: SCANCODE-H ) ASCII-LCASE-H c, ASCII-UCASE-H c, 0 c, 0 c,
-( scancodes :: SCANCODE-I ) ASCII-LCASE-I c, ASCII-UCASE-I c, 0 c, 0 c,
-( scancodes :: SCANCODE-J ) ASCII-LCASE-J c, ASCII-UCASE-J c, 0 c, 0 c,
-( scancodes :: SCANCODE-K ) ASCII-LCASE-K c, ASCII-UCASE-K c, 0 c, 0 c,
-( scancodes :: SCANCODE-L ) ASCII-LCASE-L c, ASCII-UCASE-L c, 0 c, 0 c,
-( scancodes :: SCANCODE-M ) ASCII-COMMA c, ASCII-QUESTION c, 0 c, 0 c,
-( scancodes :: SCANCODE-N ) ASCII-LCASE-N c, ASCII-UCASE-N c, 0 c, 0 c,
-( scancodes :: SCANCODE-O ) ASCII-LCASE-O c, ASCII-UCASE-O c, 0 c, 0 c,
-( scancodes :: SCANCODE-P ) ASCII-LCASE-P c, ASCII-UCASE-P c, 0 c, 0 c,
-( scancodes :: SCANCODE-Q ) ASCII-LCASE-A c, ASCII-UCASE-A c, 0 c, 0 c,
-( scancodes :: SCANCODE-R ) ASCII-LCASE-R c, ASCII-UCASE-R c, 0 c, 0 c,
-( scancodes :: SCANCODE-S ) ASCII-LCASE-S c, ASCII-UCASE-S c, 0 c, 0 c,
-( scancodes :: SCANCODE-T ) ASCII-LCASE-T c, ASCII-UCASE-T c, 0 c, 0 c,
-( scancodes :: SCANCODE-U ) ASCII-LCASE-U c, ASCII-UCASE-U c, 0 c, 0 c,
-( scancodes :: SCANCODE-V ) ASCII-LCASE-V c, ASCII-UCASE-V c, 0 c, 0 c,
-( scancodes :: SCANCODE-W ) ASCII-LCASE-Z c, ASCII-UCASE-Z c, 0 c, 0 c,
-( scancodes :: SCANCODE-X ) ASCII-LCASE-X c, ASCII-UCASE-X c, 0 c, 0 c,
-( scancodes :: SCANCODE-Y ) ASCII-LCASE-Y c, ASCII-UCASE-Y c, 0 c, 0 c,
-( scancodes :: SCANCODE-Z ) ASCII-LCASE-W c, ASCII-UCASE-W c, 0 c, 0 c,
-( scancodes :: SCANCODE-1 ) ASCII-AMPERSAND c, ASCII-DIGIT-1 c, ASCII-PIPE c, 0 c,
-( scancodes :: SCANCODE-2 ) 0 c, ASCII-DIGIT-2 c, ASCII-AT c, 0 c,
-( scancodes :: SCANCODE-3 ) ASCII-QUOTE c, ASCII-DIGIT-3 c, ASCII-HASH c, 0 c,
-( scancodes :: SCANCODE-4 ) ASCII-APOSTROPHE c, ASCII-DIGIT-4 c, ASCII-LBRACE c, 0 c,
-( scancodes :: SCANCODE-5 ) ASCII-LPAREN c, ASCII-DIGIT-5 c, ASCII-LBRACKET c, 0 c,
-( scancodes :: SCANCODE-6 ) 0 c, ASCII-DIGIT-6 c, ASCII-CARET c, 0 c,
-( scancodes :: SCANCODE-7 ) 0 c, ASCII-DIGIT-7 c, 0 c, 0 c,
-( scancodes :: SCANCODE-8 ) ASCII-EXCLAMATION c, ASCII-DIGIT-8 c, 0 c, 0 c,
-( scancodes :: SCANCODE-9 ) 0 c, ASCII-DIGIT-9 c, ASCII-LBRACE c, 0 c,
-( scancodes :: SCANCODE-0 ) 0 c, ASCII-DIGIT-0 c, ASCII-RBRACE c, 0 c,
-( scancodes :: SCANCODE-ENTER ) ASCII-LF c, ASCII-LF c, 0 c, 0 c,
-( scancodes :: SCANCODE-ESCAPE ) ASCII-ESC c, ASCII-ESC c, 0 c, 0 c,
-( scancodes :: SCANCODE-BACKSPACE ) ASCII-BS c, ASCII-BS c, 0 c, 0 c,
-( scancodes :: SCANCODE-TAB ) ASCII-HT c, ASCII-HT c, 0 c, 0 c,
-( scancodes :: SCANCODE-SPACE ) ASCII-SPACE c, ASCII-SPACE c, 0 c, 0 c,
-( scancodes :: SCANCODE-MINUS ) ASCII-RPAREN c, 0 c, 0 c, 0 c,
-( scancodes :: SCANCODE-EQUAL ) ASCII-MINUS c, ASCII-UNDERSCORE c, 0 c, 0 c,
-( scancodes :: SCANCODE-LEFTBRAKE ) ASCII-CARET c, 0 c, ASCII-LBRACKET c, 0 c,
-( scancodes :: SCANCODE-RIGHTRACE ) ASCII-DOLLAR c, ASCII-ASTERISK c, ASCII-RBRACKET c, 0 c,
-( scancodes :: SCANCODE-BACKSLASH ) 0 c, ASCII-BACKTICK c, 0 c, 0 c,
-( scancodes :: SCANCODE-NONUS-HASH ) 0 c, 0 c, ASCII-BACKTICK c, 0 c,
-( scancodes :: SCANCODE-SEMICOLON ) ASCII-LCASE-M c, ASCII-UCASE-M c, 0 c, 0 c,
-( scancodes :: SCANCODE-APOSTROPHE ) 0 c, ASCII-PERCENT c, 0 c, 0 c,
-( scancodes :: SCANCODE-GRAVE ) 0 c, 0 c, ASCII-BACKTICK c, 0 c,
-( scancodes :: SCANCODE-COMMA ) ASCII-SEMICOLON c, ASCII-PERIOD c, 0 c, 0 c,
-( scancodes :: SCANCODE-DOT ) ASCII-COLON c, ASCII-SLASH c, 0 c, 0 c,
-( scancodes :: SCANCODE-SLASH ) ASCII-EQUAL c, ASCII-PLUS c, ASCII-TILDE c, 0 c,
-( scancodes :: SCANCODE-CAPSLOCK ) 0 c, 0 c, 0 c, 0 c,
-( scancodes :: SCANCODE-F1 ) KEY-F1 c, KEY-F1 c, KEY-F1 c, KEY-F1 c,
-( scancodes :: SCANCODE-F2 ) KEY-F2 c, KEY-F2 c, KEY-F2 c, KEY-F2 c,
-( scancodes :: SCANCODE-F3 ) KEY-F3 c, KEY-F3 c, KEY-F3 c, KEY-F3 c,
-( scancodes :: SCANCODE-F4 ) KEY-F4 c, KEY-F4 c, KEY-F4 c, KEY-F4 c,
-( scancodes :: SCANCODE-F5 ) KEY-F5 c, KEY-F5 c, KEY-F5 c, KEY-F5 c,
-( scancodes :: SCANCODE-F6 ) KEY-F6 c, KEY-F6 c, KEY-F6 c, KEY-F6 c,
-( scancodes :: SCANCODE-F7 ) KEY-F7 c, KEY-F7 c, KEY-F7 c, KEY-F7 c,
-( scancodes :: SCANCODE-F8 ) KEY-F8 c, KEY-F8 c, KEY-F8 c, KEY-F8 c,
-( scancodes :: SCANCODE-F9 ) KEY-F9 c, KEY-F9 c, KEY-F9 c, KEY-F9 c,
-( scancodes :: SCANCODE-F10 ) KEY-F10 c, KEY-F10 c, KEY-F10 c, KEY-F10 c,
-( scancodes :: SCANCODE-F11 ) KEY-F11 c, KEY-F11 c, KEY-F11 c, KEY-F11 c,
-( scancodes :: SCANCODE-F12 ) KEY-F12 c, KEY-F12 c, KEY-F12 c, KEY-F12 c,
-( scancodes :: SCANCODE-PRINTSCREEN ) KEY-PRTSCRN c, KEY-PRTSCRN c, KEY-PRTSCRN c, KEY-PRTSCRN c,
-( scancodes :: SCANCODE-SCROLLLOCK ) KEY-SCROLL-LOCK c, KEY-SCROLL-LOCK c, KEY-SCROLL-LOCK c, KEY-SCROLL-LOCK c,
-( scancodes :: SCANCODE-PAUSE ) KEY-PAUSE c, KEY-PAUSE c, KEY-PAUSE c, KEY-PAUSE c,
-( scancodes :: SCANCODE-INSERT ) KEY-INSERT c, KEY-INSERT c, KEY-INSERT c, KEY-INSERT c,
-( scancodes :: SCANCODE-HOME ) KEY-HOME c, KEY-HOME c, KEY-HOME c, KEY-HOME c,
-( scancodes :: SCANCODE-PAGEUP ) KEY-PGUP c, KEY-PGUP c, KEY-PGUP c, KEY-PGUP c,
-( scancodes :: SCANCODE-DELETE ) KEY-DELETE c, KEY-DELETE c, KEY-DELETE c, KEY-DELETE c,
-( scancodes :: SCANCODE-END ) KEY-END c, KEY-END c, KEY-END c, KEY-END c,
-( scancodes :: SCANCODE-PAGEDOWN ) KEY-PGDN c, KEY-PGDN c, KEY-PGDN c, KEY-PGDN c,
-( scancodes :: SCANCODE-RIGHT ) KEY-RIGHT c, KEY-RIGHT c, KEY-RIGHT c, KEY-RIGHT c,
-( scancodes :: SCANCODE-LEFT ) KEY-LEFT c, KEY-LEFT c, KEY-LEFT c, KEY-LEFT c,
-( scancodes :: SCANCODE-DOWN ) KEY-DOWN c, KEY-DOWN c, KEY-DOWN c, KEY-DOWN c,
-( scancodes :: SCANCODE-UP ) KEY-UP c, KEY-UP c, 0 c, 0 c,
-( scancodes :: SCANCODE-NUMLOCK ) 0 c, 0 c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-DIVIDE ) ASCII-SLASH c, ASCII-SLASH c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-MULTIPLY ) ASCII-ASTERISK c, ASCII-ASTERISK c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-MINUS ) ASCII-MINUS c, ASCII-MINUS c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-PLUS ) ASCII-PLUS c, ASCII-PLUS c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-ENTER ) ASCII-LF c, ASCII-LF c, 0 c, 0 c,
+SCANCODE-Q ASCII-LCASE-A ASCII-UCASE-A 0 keyb-keymap!
+SCANCODE-CAPSLOCK 0 0 0 keyb-keymap!
+SCANCODE-KEYPAD-1 KEY-END ASCII-DIGIT-1 keyb-keymap-numlockable!
+SCANCODE-2 0 ASCII-DIGIT-2 ASCII-AT keyb-keymap!
+SCANCODE-NUMLOCK 0 0 0 keyb-keymap!
 
-\ When a non-zero keyb-num-lock is configured, in the following section
-\ the first column is the base key, the second column is the num-lock key,
-\ the 3rd and fourth columns are not used.
-\ When keyb-num-lock is set to 0, the same keymod to column mapping is used
-\ as in the preceding section ( base, shift, altgr, the-rest )
-( scancodes :: SCANCODE-KEYPAD-1 ) KEY-END c, ASCII-DIGIT-1 c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-2 ) KEY-DOWN c, ASCII-DIGIT-2 c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-3 ) KEY-PGDN c, ASCII-DIGIT-3 c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-4 ) KEY-LEFT c, ASCII-DIGIT-4 c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-5 ) 0 c, ASCII-DIGIT-5 c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-6 ) KEY-RIGHT c, ASCII-DIGIT-6 c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-7 ) KEY-HOME c, ASCII-DIGIT-7 c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-8 ) KEY-UP c, ASCII-DIGIT-8 c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-9 ) KEY-PGUP c, ASCII-DIGIT-9 c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-0 ) KEY-INSERT c, ASCII-DIGIT-0 c, 0 c, 0 c,
-( scancodes :: SCANCODE-KEYPAD-DOT ) KEY-DELETE c, ASCII-PERIOD c, 0 c, 0 c,
+SCANCODE-Q keyb-keymap@ ( unmodified shift altgr )
+0 = ?assert
+ASCII-UCASE-A = ?assert
+ASCII-LCASE-A = ?assert
 
-( scancodes :: SCANCODE-NONUS-BACKSLASH ) ASCII-LT c, ASCII-GT c, ASCII-BACKSLASH c, 0 c,
-$ff c, $ff c, $ff c, $ff c, \ The keymap table must end with $ff-ff-ff-ff
+SCANCODE-KEYPAD-1 keyb-keymap-numlockable@ ( unmodified num-lock )
+ASCII-DIGIT-1 = ?assert
+KEY-END = ?assert
 
-KEYMAP-TST keyb-keymap!
-scancodes :: SCANCODE-CAPSLOCK keyb-caps-lock-key!
-scancodes :: SCANCODE-NUMLOCK keyb-num-lock-key!
+SCANCODE-2 keyb-keymap@ ( unmodified shift altgr )
+ASCII-AT = ?assert
+ASCII-DIGIT-2 = ?assert
+0 = ?assert
 
 \ Test mapping of key with caps-lock on and off.
 0 USB_HID_0_REGS :: KEY_MODS_ADDR !

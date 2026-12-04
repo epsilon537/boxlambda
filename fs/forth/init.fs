@@ -10,8 +10,13 @@ keyboard :: keyb-start
 
 ." Loading keymap... "
 ascii import
+scancodes import
+keyboard import
 include /forth/keymap-azerty-be.fs
 \ include /forth/keymap-qwerty-us.fs
+keyboard unimport
+ascii unimport
+scancodes unimport
 ." Done." cr
 
 mouse :: mouse-start

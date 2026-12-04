@@ -4,7 +4,7 @@
 true include-verbose !
 
 \ include /test/test-mouse.fs
-\ include /test/test-keyboard.fs
+include /test/test-keyboard.fs
 
 \ create VERA_TEST
 [ifdef] VERA_TEST
